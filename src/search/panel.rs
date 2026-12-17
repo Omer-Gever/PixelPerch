@@ -7,9 +7,10 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{VIRTUAL_KEY, VK_DOWN, VK_LEFT,
 use windows::Win32::UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow};
 
 use super::index::Files;
+use super::quicklinks::{QuicklinkCfg, default_quicklinks, validate_template};
 use super::recent::Recent;
 use super::shell::{Shell, show_in_folder};
-use super::{AppItem, Found, News, Target, rank};
+use super::{AppItem, Found, News, Target, rank_with_quicklinks};
 use crate::clipboard::watch::{Payload, write};
 use crate::config::{Rgba, data_dir};
 use crate::controls::system;
@@ -91,6 +92,7 @@ pub struct SearchPanel {
     icons_asked: HashSet<String>,
     shell: Option<Shell>,
     index: Option<Files>,
+    quicklinks: Vec<QuicklinkCfg>,
 }
 
 fn faint(c: Rgba, a: u8) -> Rgba {
@@ -153,7 +155,7 @@ fn icon_of(t: &Target) -> Option<String> {
     match t {
         Target::App(id) => Some(format!("shell:AppsFolder\\{id}")),
         Target::File(path) => Some(path.clone()),
-        Target::Page(_) | Target::Web(_) | Target::Answer(_) => None,
+        Target::Page(_) | Target::Web(_) | Target::Quicklink(_) | Target::Answer(_) => None,
     }
 }
 
@@ -162,7 +164,7 @@ fn glyph_of(t: &Target) -> char {
         Target::App(_) => GLYPH_APP,
         Target::Page(_) => GLYPH_SETTINGS,
         Target::File(_) => GLYPH_FILE,
-        Target::Web(_) => GLYPH_WEB,
+        Target::Web(_) | Target::Quicklink(_) => GLYPH_WEB,
         Target::Answer(_) => GLYPH_SUM,
     }
 }
@@ -178,6 +180,12 @@ fn open(t: &Target) -> bool {
         Target::File(path) => return pins::launch(path),
         Target::Page(address) => system::open(address),
         Target::Web(words) => system::open(&format!("{WEB}{}", url_encode(words))),
+        Target::Quicklink(url) => {
+            if !validate_template(url) {
+                return false;
+            }
+            system::open(url);
+        }
         // Copied by `run`, which has the window the clipboard needs.
         Target::Answer(_) => return false,
     }
@@ -197,7 +205,7 @@ fn copy_answer(answer: &str, hwnd: windows::Win32::Foundation::HWND) -> bool {
 
 impl SearchPanel {
     pub fn new() -> Self {
-        Self::default()
+        Self { quicklinks: default_quicklinks(), ..Self::default() }
     }
 
     fn look(&mut self) {
@@ -217,7 +225,11 @@ impl SearchPanel {
         self.failed = false;
         // The same result stays selected when better ones come in above it.
         let was = self.found.get(self.selected).filter(|_| self.selected > 0).cloned();
-        self.found = if self.shows_recent() { self.recent.list().to_vec() } else { rank(&self.apps, &self.files, &self.field.text) };
+        self.found = if self.shows_recent() {
+            self.recent.list().to_vec()
+        } else {
+            rank_with_quicklinks(&self.apps, &self.files, &self.field.text, &self.quicklinks)
+        };
         self.selected = was.and_then(|w| self.found.iter().position(|f| *f == w)).unwrap_or(0);
         // Draw brings the selected one into view.
         self.seen = usize::MAX;
@@ -367,6 +379,7 @@ impl Panel for SearchPanel {
     }
 
     fn on_open(&mut self, ctx: &mut Ctx) {
+        self.quicklinks = ctx.cfg.search.quicklinks.clone();
         let shell = self.shell.get_or_insert_with(|| Shell::start(ctx.tx.clone()));
         // Apps may have been installed since; the old list serves meanwhile.
         shell.apps();

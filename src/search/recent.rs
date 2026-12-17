@@ -28,6 +28,7 @@ enum Kind {
     Page,
     File,
     Web,
+    Quicklink,
 }
 
 impl Entry {
@@ -38,6 +39,7 @@ impl Entry {
             Target::Page(address) => (Kind::Page, *address),
             Target::File(path) => (Kind::File, path.as_str()),
             Target::Web(words) => (Kind::Web, words.as_str()),
+            Target::Quicklink(url) => (Kind::Quicklink, url.as_str()),
             Target::Answer(_) => return None,
         };
         Some(Entry { kind, name: f.name.clone(), detail: f.detail.clone(), what: what.into() })
@@ -50,6 +52,12 @@ impl Entry {
             Kind::Page => Target::Page(PAGES.iter().find(|p| p.address == self.what)?.address),
             Kind::File => Target::File(self.what),
             Kind::Web => Target::Web(self.what),
+            Kind::Quicklink => {
+                if !super::quicklinks::validate_template(&self.what) {
+                    return None;
+                }
+                Target::Quicklink(self.what)
+            }
         };
         Some(Found { name: self.name, detail: self.detail, target })
     }

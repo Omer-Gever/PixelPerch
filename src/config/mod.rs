@@ -804,11 +804,17 @@ impl Default for PreviewCfg {
 pub struct SearchCfg {
     /// Opens the Search tab from any app.
     pub key: Hotkey,
+    /// Keyword prefixes that build a search URL when `<keyword> <query>` is typed.
+    #[serde(default = "crate::search::quicklinks::default_quicklinks")]
+    pub quicklinks: Vec<crate::search::quicklinks::QuicklinkCfg>,
 }
 
 impl Default for SearchCfg {
     fn default() -> Self {
-        Self { key: Hotkey::parse("alt+space").unwrap_or_default() }
+        Self {
+            key: Hotkey::parse("alt+space").unwrap_or_default(),
+            quicklinks: crate::search::quicklinks::default_quicklinks(),
+        }
     }
 }
 
@@ -1245,5 +1251,25 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
         assert_eq!(parse("[island]\nclock_size = 135").unwrap().island.clock_scale(), 1.35);
         assert_eq!(parse("[island]\nclock_size = 50").unwrap().island.clock_scale(), 1.0);
         assert_eq!(parse("[island]\nclock_size = 250").unwrap().island.clock_scale(), 1.5);
+    }
+
+    #[test]
+    fn search_quicklinks_defaults_can_be_overridden_or_cleared() {
+        let def = parse("").unwrap().search.quicklinks;
+        assert_eq!(def.len(), 3);
+        assert_eq!(def[0].keyword, "gh");
+
+        let cleared = parse("[search]\nquicklinks = []\n").unwrap().search.quicklinks;
+        assert!(cleared.is_empty());
+
+        let custom = parse(
+            "[search]\n[[search.quicklinks]]\nkeyword = \"rs\"\nname = \"Docs.rs\"\nurl = \"https://docs.rs/releases/search?query={q}\"\n",
+        )
+        .unwrap()
+        .search
+        .quicklinks;
+        assert_eq!(custom.len(), 1);
+        assert_eq!(custom[0].keyword, "rs");
+        assert_eq!(custom[0].name, "Docs.rs");
     }
 }

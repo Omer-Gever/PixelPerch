@@ -6,6 +6,7 @@ pub mod calc;
 pub mod index;
 pub mod pages;
 pub mod panel;
+pub mod quicklinks;
 pub mod recent;
 pub mod shell;
 
@@ -31,6 +32,8 @@ pub enum Target {
     File(String),
     /// The words to look for on the web.
     Web(String),
+    /// A validated HTTPS URL built from a matched quicklink prefix.
+    Quicklink(String),
     /// The answer to a typed sum, to copy.
     Answer(String),
 }
@@ -58,7 +61,7 @@ impl Found {
     /// "Settings" in the current language.
     pub fn shown_detail(&self) -> &str {
         match self.target {
-            Target::File(_) => &self.detail,
+            Target::File(_) | Target::Quicklink(_) => &self.detail,
             _ => tr(&self.detail),
         }
     }
@@ -251,7 +254,16 @@ pub fn rank(apps: &[AppItem], files: &[String], query: &str) -> Vec<Found> {
     rank_in(apps, files, query, crate::i18n::current())
 }
 
+/// The results for `query`, including any matched quicklink at the top.
+pub fn rank_with_quicklinks(apps: &[AppItem], files: &[String], query: &str, links: &[quicklinks::QuicklinkCfg]) -> Vec<Found> {
+    rank_with_quicklinks_in(apps, files, query, links, crate::i18n::current())
+}
+
 fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<Found> {
+    rank_with_quicklinks_in(apps, files, query, &[], lang)
+}
+
+fn rank_with_quicklinks_in(apps: &[AppItem], files: &[String], query: &str, links: &[quicklinks::QuicklinkCfg], lang: Lang) -> Vec<Found> {
     let query = query.trim();
     if query.is_empty() {
         return Vec::new();
@@ -282,9 +294,14 @@ fn rank_in(apps: &[AppItem], files: &[String], query: &str, lang: Lang) -> Vec<F
     let mut all: Vec<(u32, Found)> = of_apps.chain(of_pages).chain(of_files).collect();
     // Equals keep their order (files: the newest first).
     all.sort_by_key(|(s, _)| *s);
+    let quicklink = quicklinks::match_quicklink(query, links).map(|(ql, arg, url)| Found {
+        name: trf("Search {} for “{}”", &[&ql.name, &arg]),
+        detail: ql.name.clone(),
+        target: Target::Quicklink(url),
+    });
     let web = Found { name: trf("Search the web for “{}”", &[&query]), detail: String::new(), target: Target::Web(query.into()) };
     let answer = calc::eval(query).map(|v| Found { name: format!("= {}", calc::shown(v)), detail: k!("Copy").into(), target: Target::Answer(calc::shown(v)) });
-    answer.into_iter().chain(all.into_iter().map(|(_, f)| f).take(MOST)).chain([web]).collect()
+    quicklink.into_iter().chain(answer).chain(all.into_iter().map(|(_, f)| f).take(MOST)).chain([web]).collect()
 }
 
 #[cfg(test)]
@@ -459,6 +476,22 @@ mod tests {
         assert_eq!(page("卸载软件"), Target::Page("ms-settings:appsfeatures"));
         assert_eq!(page("分辨率"), Target::Page("ms-settings:display"));
         assert_eq!(page("时区"), Target::Page("ms-settings:dateandtime"));
+    }
+
+    #[test]
+    fn quicklink_surfaces_first_and_unknown_prefix_falls_through_to_normal_search() {
+        let apps = [app("GitHub Desktop"), app("Notepad")];
+        let links = quicklinks::default_quicklinks();
+
+        let matched = rank_with_quicklinks(&apps, &[], "gh tokio", &links);
+        assert_eq!(matched[0].target, Target::Quicklink("https://github.com/search?q=tokio".into()));
+        assert_eq!(matched[0].detail, "GitHub");
+
+        // Unknown prefix or bare keyword without arg falls through to normal app/file search.
+        let bare = rank_with_quicklinks(&apps, &[], "gh", &links);
+        assert!(!matches!(bare[0].target, Target::Quicklink(_)));
+        let normal = rank_with_quicklinks(&apps, &[], "Notepad", &links);
+        assert_eq!(normal[0].target, Target::App("id-Notepad".into()));
     }
 
     #[test]
