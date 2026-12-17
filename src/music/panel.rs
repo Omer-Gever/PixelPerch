@@ -315,17 +315,58 @@ pub fn app_name(app_id: &str) -> String {
 /// The audio row of the player behind a media session, matched by program
 /// name: the session's AppUserModelID names it ("Spotify.exe", "Chrome",
 /// "SpotifyAB.SpotifyMusic_...!Spotify"), while a row's key is its exe path.
-/// None when nothing matches, and the caller keeps the master volume.
+/// The first exact name wins, with the first prefix as a fallback.
 fn player_row<'a>(apps: &'a [AppVolume], app_id: &str) -> Option<&'a AppVolume> {
     let id = app_id.to_ascii_lowercase();
     // Firefox publishes a hash of its install path instead of its name.
     let id = if id == "308046b0af4a39cb" { "firefox".to_string() } else { id };
     let tokens: Vec<&str> = id.split(|c: char| !c.is_ascii_alphanumeric()).filter(|t| !t.is_empty()).collect();
-    apps.iter().find(|a| {
+    let mut prefix = None;
+    for a in apps {
         let exe = a.key.rsplit(['\\', '/']).next().unwrap_or(&a.key).to_ascii_lowercase();
         let stem = exe.strip_suffix(".exe").unwrap_or(&exe);
-        !stem.is_empty() && tokens.iter().any(|t| *t == stem || (stem.len() >= 4 && t.starts_with(stem)))
-    })
+        if tokens.iter().any(|t| *t == stem) {
+            return Some(a);
+        }
+        if prefix.is_none() && stem.len() >= 4 && tokens.iter().any(|t| t.starts_with(stem)) {
+            prefix = Some(a);
+        }
+    }
+    prefix
+}
+
+fn resolve_player(snap: Option<&MediaSnapshot>, apps: impl FnOnce() -> Vec<AppVolume>) -> Option<AppVolume> {
+    let snap = snap?;
+    player_row(&apps(), &snap.app_id).cloned()
+}
+
+fn slider_volume(f: f32) -> (f32, bool) {
+    let level = f.clamp(0.0, 1.0);
+    (level, level <= 0.0)
+}
+
+/// A player may start sending sound late, or its session may disappear.
+/// Look once in either case. Never redirect a missed app write to the speakers.
+fn change_volume(
+    key: &mut Option<String>,
+    volume: &mut (f32, bool),
+    resolve: impl FnOnce() -> Option<AppVolume>,
+    mut write: impl FnMut(Option<&str>, &mut (f32, bool)) -> windows::core::Result<bool>,
+) -> windows::core::Result<bool> {
+    if key.is_some() && write(key.as_deref(), volume)? {
+        return Ok(true);
+    }
+    if let Some(row) = resolve() {
+        *key = Some(row.key);
+        *volume = (row.level, row.muted);
+    } else if key.take().is_some() {
+        return Ok(false);
+    }
+    let updated = write(key.as_deref(), volume)?;
+    if !updated {
+        *key = None;
+    }
+    Ok(updated)
 }
 
 fn now_ms() -> u64 {
@@ -389,14 +430,12 @@ impl MusicPanel {
     fn refresh_volume(&mut self) {
         self.audio = Audio::new().ok();
         self.volume_key = None;
-        self.volume = self.audio.as_ref().and_then(Audio::volume);
-        let row = match (&self.audio, &self.snap) {
-            (Some(audio), Some(snap)) => player_row(&audio.apps(), &snap.app_id).map(|r| (r.level, r.muted, r.key.clone())),
-            _ => None,
-        };
-        if let Some((level, muted, key)) = row {
-            self.volume = Some((level, muted));
-            self.volume_key = Some(key);
+        let row = self.audio.as_ref().and_then(|audio| resolve_player(self.snap.as_ref(), || audio.apps()));
+        if let Some(row) = row {
+            self.volume = Some((row.level, row.muted));
+            self.volume_key = Some(row.key);
+        } else {
+            self.volume = self.audio.as_ref().and_then(Audio::volume);
         }
     }
 
@@ -528,6 +567,8 @@ impl Panel for MusicPanel {
     fn on_open(&mut self, ctx: &mut Ctx) {
         if self.snap.is_none() {
             self.places = empty::places(ctx.dev, &ctx.cfg.music.player, ctx.cfg.taskbar.pinned.as_deref().unwrap_or_default(), ctx.cfg.music.icons_only);
+        } else {
+            self.refresh_volume();
         }
     }
 
@@ -609,36 +650,32 @@ impl Panel for MusicPanel {
                 self.drag = Some(f.clamp(0.0, 1.0));
                 true
             }
-            Action::SetVolume(f) => {
-                let f = f.clamp(0.0, 1.0);
-                if let Some(a) = &self.audio {
-                    let done = match &self.volume_key {
-                        Some(key) => a.set_app_volume(key, f),
-                        None => a.set_volume(f),
-                    };
-                    if let Err(e) = done {
-                        log::debug(&format!("music volume: {e}"));
+            Action::SetVolume(_) | Action::ToggleMute => {
+                let (Some(audio), Some(volume)) = (&self.audio, &mut self.volume) else { return true };
+                let resolve = || resolve_player(self.snap.as_ref(), || audio.apps());
+                let done = change_volume(&mut self.volume_key, volume, resolve, |key, v| {
+                    if let Action::SetVolume(f) = a {
+                        *v = slider_volume(*f);
+                        match key {
+                            Some(key) => audio.set_app_volume(key, v.0),
+                            None => audio.set_volume(v.0).map(|_| true),
+                        }
+                    } else {
+                        let muted = !v.1;
+                        let updated = match key {
+                            Some(key) => audio.set_app_mute(key, muted),
+                            None => audio.set_speaker_mute(muted).map(|_| true),
+                        }?;
+                        if updated {
+                            v.1 = muted;
+                        }
+                        Ok(updated)
                     }
-                }
-                if let Some(v) = &mut self.volume {
-                    v.0 = f;
-                    if f > 0.0 {
-                        v.1 = false;
-                    }
-                }
-                true
-            }
-            Action::ToggleMute => {
-                if let (Some(a), Some(v)) = (&self.audio, &mut self.volume) {
-                    let m = !v.1;
-                    let done = match &self.volume_key {
-                        Some(key) => a.set_app_mute(key, m),
-                        None => a.set_speaker_mute(m),
-                    };
-                    match done {
-                        Ok(()) => v.1 = m,
-                        Err(e) => log::debug(&format!("music mute: {e}")),
-                    }
+                });
+                match done {
+                    Ok(true) => {}
+                    Ok(false) => self.volume = audio.volume(),
+                    Err(e) => log::debug(&format!("music volume: {e}")),
                 }
                 true
             }
@@ -658,6 +695,10 @@ impl Panel for MusicPanel {
                 self.maybe_fetch_lyrics(ctx);
                 self.refresh_volume();
                 true
+            }
+            AppEvent::AudioDeviceChanged => {
+                self.refresh_volume();
+                self.snap.is_some()
             }
             AppEvent::Volume { level, muted } => {
                 // The master volume moved; the row shows the player's own
@@ -777,9 +818,12 @@ mod tests {
         assert_eq!(app_name("vlc.exe"), "Vlc");
     }
 
+    fn app(key: &str) -> AppVolume {
+        AppVolume { key: key.into(), name: String::new(), level: 0.5, muted: false }
+    }
+
     #[test]
     fn the_player_row_is_found_by_program_name() {
-        let app = |key: &str| AppVolume { key: key.into(), name: String::new(), level: 0.5, muted: false };
         let apps = vec![app(r"c:\apps\Spotify.exe"), app(r"c:\apps\chrome.exe"), app(r"c:\apps\msedge.exe"), app(r"c:\apps\firefox.exe")];
         let key = |id| player_row(&apps, id).map(|r| r.key.as_str());
         assert_eq!(key("Spotify.exe"), Some(r"c:\apps\Spotify.exe"));
@@ -789,6 +833,111 @@ mod tests {
         assert_eq!(key("308046B0AF4A39CB"), Some(r"c:\apps\firefox.exe"));
         assert_eq!(key("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), None);
         assert_eq!(key(""), None);
+    }
+
+    #[test]
+    fn an_exact_player_name_beats_an_earlier_prefix_or_helper() {
+        let apps = [app("spotify_helper.exe"), app("spot.exe"), app("Spotify.exe")];
+        assert_eq!(player_row(&apps, "SpotifyAB.SpotifyMusic!Spotify"), Some(&apps[2]));
+        let apps = [app("chromehelper.exe"), app("chrome.exe")];
+        assert_eq!(player_row(&apps, "ChromeHelperApp!Chrome"), Some(&apps[1]));
+    }
+
+    #[test]
+    fn equally_good_player_matches_keep_their_original_order() {
+        let apps = [app("chr.exe"), app("chro.exe"), app("chrome.exe"), app(r"other\Chrome.exe")];
+        assert_eq!(player_row(&apps, "ChromeBrowser"), Some(&apps[1]));
+        assert_eq!(player_row(&apps, "Chrome"), Some(&apps[2]));
+    }
+
+    #[test]
+    fn the_music_slider_mutes_at_zero_and_unmutes_above_it() {
+        assert_eq!(slider_volume(-0.1), (0.0, true));
+        assert_eq!(slider_volume(0.0), (0.0, true));
+        assert_eq!(slider_volume(0.1), (0.1, false));
+        assert_eq!(slider_volume(1.1), (1.0, false));
+    }
+
+    #[test]
+    fn a_player_that_started_late_gets_the_first_write_instead_of_the_speakers() {
+        let mut key = None;
+        let mut volume = (0.8, true);
+        let snap = MediaSnapshot { app_id: "Player".into(), ..Default::default() };
+        let resolve = || resolve_player(Some(&snap), || vec![app("other.exe"), app("player.exe")]);
+        let updated = change_volume(&mut key, &mut volume, resolve, |target, v| {
+            assert_eq!(target, Some("player.exe"));
+            assert_eq!(*v, (0.5, false), "toggle from the player's own mute state");
+            v.1 = !v.1;
+            Ok(true)
+        });
+        assert!(updated.unwrap());
+        assert_eq!(key.as_deref(), Some("player.exe"));
+        assert_eq!(volume, (0.5, true));
+    }
+
+    #[test]
+    fn the_speakers_are_used_when_the_player_still_has_no_session() {
+        let mut key = None;
+        let mut volume = (0.8, false);
+        let snap = MediaSnapshot { app_id: "Player".into(), ..Default::default() };
+        let mut looked = false;
+        let resolve = || {
+            looked = true;
+            resolve_player(Some(&snap), || vec![app("other.exe")])
+        };
+        let updated = change_volume(&mut key, &mut volume, resolve, |target, v| {
+            assert_eq!(target, None);
+            *v = slider_volume(0.0);
+            Ok(true)
+        });
+        assert!(updated.unwrap());
+        assert!(looked);
+        assert_eq!(volume, (0.0, true));
+        assert_eq!(key, None);
+    }
+
+    #[test]
+    fn a_working_player_key_needs_no_lookup() {
+        let mut key = Some("player.exe".into());
+        let mut volume = (0.5, false);
+        let updated = change_volume(&mut key, &mut volume, || panic!("unexpected lookup"), |target, _| {
+            assert_eq!(target, Some("player.exe"));
+            Ok(true)
+        });
+        assert!(updated.unwrap());
+    }
+
+    #[test]
+    fn a_missing_session_is_retried_once_on_the_replacement_player() {
+        for still_there in [true, false] {
+            let mut key = Some("old.exe".into());
+            let mut volume = (0.8, true);
+            let mut writes = Vec::new();
+            let resolve = || Some(app("new.exe"));
+            let updated = change_volume(&mut key, &mut volume, resolve, |target, v| {
+                let target = target.expect("no speaker write");
+                writes.push((target.to_owned(), *v));
+                Ok(target == "new.exe" && still_there)
+            });
+            assert_eq!(updated.unwrap(), still_there);
+            assert_eq!(writes, [("old.exe".to_owned(), (0.8, true)), ("new.exe".to_owned(), (0.5, false))]);
+            assert_eq!(key.as_deref(), still_there.then_some("new.exe"));
+        }
+    }
+
+    #[test]
+    fn a_vanished_player_without_a_replacement_never_changes_the_speakers() {
+        let mut key = Some("gone.exe".into());
+        let mut volume = (0.5, false);
+        let mut writes = 0;
+        let updated = change_volume(&mut key, &mut volume, || None, |target, _| {
+            assert_eq!(target, Some("gone.exe"));
+            writes += 1;
+            Ok(false)
+        });
+        assert!(!updated.unwrap());
+        assert_eq!(writes, 1);
+        assert_eq!(key, None);
     }
 
     fn playing() -> MusicPanel {

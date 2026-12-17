@@ -1541,6 +1541,7 @@ impl App {
                 if let Some(a) = &mut self.audio {
                     a.rebind();
                 }
+                self.route_to_panels(&e);
             }
             AppEvent::Volume { level, muted } if self.cfg.current.popups.volume => {
                 self.push_popup(PopupKind::Volume { level, muted });

@@ -437,7 +437,7 @@ fn apply(d: &mut Devices, a: &ControlAction) -> Result<(), String> {
     let win = |r: windows::core::Result<()>| r.map_err(|e| e.message().to_string());
     match a {
         ControlAction::Volume(v) => win(audio()?.set_volume(*v)),
-        ControlAction::AppVolume(key, v) => win(audio()?.set_app_volume(key, *v)),
+        ControlAction::AppVolume(key, v) => win(audio()?.set_app_volume(key, *v).map(|_| ())),
         ControlAction::SpeakerMute(m) => win(audio()?.set_speaker_mute(*m)),
         ControlAction::MicMute(m) => win(audio()?.set_mic_mute(*m)),
         ControlAction::OutputDevice(id) => match set_default_output(id) {

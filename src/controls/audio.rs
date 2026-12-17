@@ -116,29 +116,33 @@ impl Audio {
         app_rows(self.sessions().into_iter().map(|(s, _)| s).collect())
     }
 
-    /// Sets every session of the program `key` to `v` (0..=1).
-    pub fn set_app_volume(&self, key: &str, v: f32) -> Result<()> {
+    /// Sets every session of the program `key` to `v` (0..=1). False if none remain.
+    pub fn set_app_volume(&self, key: &str, v: f32) -> Result<bool> {
+        let mut updated = false;
         for (s, vol) in self.sessions() {
             if s.key.eq_ignore_ascii_case(key) {
                 unsafe {
                     vol.SetMasterVolume(v.clamp(0.0, 1.0), std::ptr::null())?;
-                    if v > 0.0 && s.muted {
-                        vol.SetMute(false, std::ptr::null())?;
+                    if let Some(mute) = mute_for_level(v, s.muted) {
+                        vol.SetMute(mute, std::ptr::null())?;
                     }
                 }
+                updated = true;
             }
         }
-        Ok(())
+        Ok(updated)
     }
 
-    /// Mutes or unmutes every session of the program `key`.
-    pub fn set_app_mute(&self, key: &str, on: bool) -> Result<()> {
+    /// Mutes or unmutes every session of the program `key`. False if none remain.
+    pub fn set_app_mute(&self, key: &str, on: bool) -> Result<bool> {
+        let mut updated = false;
         for (s, vol) in self.sessions() {
             if s.key.eq_ignore_ascii_case(key) {
                 unsafe { vol.SetMute(on, std::ptr::null())? };
+                updated = true;
             }
         }
-        Ok(())
+        Ok(updated)
     }
 
     /// The default speakers' live app sessions, without Windows' own sounds.
@@ -352,6 +356,13 @@ fn mute_for_level(v: f32, muted: bool) -> Option<bool> {
 #[cfg(test)]
 mod level_tests {
     use super::*;
+
+    #[test]
+    fn only_app_sessions_whose_mute_needs_to_change_get_a_mute_call() {
+        let changes = |level| [false, true].map(|muted| mute_for_level(level, muted));
+        assert_eq!(changes(0.0), [Some(true), None]);
+        assert_eq!(changes(f32::EPSILON), [None, Some(false)]);
+    }
 
     #[test]
     fn the_slider_at_zero_mutes_and_above_zero_unmutes() {
