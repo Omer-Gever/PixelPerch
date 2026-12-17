@@ -395,7 +395,10 @@ fn sync_slot(slot: &mut Option<Host>, cfg: &Config, dev: &RenderDevice, tx: &Eve
         let pins_changed = h.cfg.pinned != cfg.taskbar.pinned;
         h.cfg = cfg.taskbar.clone();
         PACE.with(|p| p.set(h.cfg.speed.pace()));
-        h.bars.iter_mut().for_each(|b| b.visual.set_pace(h.cfg.speed.pace()));
+        for b in &mut h.bars {
+            b.visual.set_pace(h.cfg.speed.pace());
+            b.set_status_order(&h.cfg.status_order);
+        }
         if pins_changed {
             h.load_pins();
         }
@@ -1526,6 +1529,13 @@ mod tests {
         assert_eq!(mode_of(&t(false, true)), Some(Mode::Preview));
         assert_eq!(mode_of(&t(true, false)), Some(Mode::Real));
         assert_eq!(mode_of(&t(false, false)), None);
+    }
+
+    #[test]
+    fn changing_the_status_order_keeps_the_same_bars() {
+        let base = TaskbarCfg::default();
+        let changed = TaskbarCfg { status_order: vec![crate::config::StatusItem::Clock], ..base.clone() };
+        assert!(same_bars(&base, &changed));
     }
 
     #[test]
