@@ -23,6 +23,7 @@ All	Todo
 All apps	Todas las aplicaciones
 All day	Todo el día
 Allow it in Windows Settings › Privacy & security › Notifications	Permítelo en Configuración de Windows › Privacidad y seguridad › Notificaciones
+Alt+`	Alt+`
 Alt+Space	Alt+Espacio
 Always	Siempre
 Animation speed	Velocidad de animación
@@ -46,6 +47,13 @@ Bluetooth is off	Bluetooth está desactivado
 Bottom	Inferior
 Brightness	Brillo
 Built-in screen	Pantalla integrada
+Click	Hacer clic
+Ctrl+Shift+Space	Ctrl+Mayús+Espacio
+Hover	Pasar el puntero
+Open island	Abrir isla
+Open island key	Tecla para abrir la isla
+Opens or closes the island from any app	Abre o cierra la isla desde cualquier aplicación
+Point at the closed island, or click it	Apunte a la isla cerrada o haga clic en ella
 Screen {}	Pantalla {}
 Brightness can't be changed on this screen	No se puede cambiar el brillo de esta pantalla
 Busy	Ocupado
@@ -619,7 +627,7 @@ under 1 min	menos de 1 min
 {} h {} min	{} h {} min
 {} is out of range	{} está fuera de alcance
 {} is ready	{} está listo
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} lo usa otra aplicación. Elige otras teclas en Configuración, Pestañas.
+{} is taken by another app. Pick other keys in Settings.	{} lo usa otra aplicación. Elige otras teclas en Configuración.
 {} min	{} min
 {} more, scroll here	{} más, desplázate aquí
 {} on the shelf	{} en el estante

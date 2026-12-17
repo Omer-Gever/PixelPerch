@@ -23,6 +23,7 @@ All	すべて
 All apps	すべてのアプリ
 All day	終日
 Allow it in Windows Settings › Privacy & security › Notifications	Windows の設定 › プライバシーとセキュリティ › 通知 で許可してください
+Alt+`	Alt+`
 Alt+Space	Alt+Space
 Always	常に
 Animation speed	アニメーションの速度
@@ -46,6 +47,13 @@ Bluetooth is off	Bluetooth はオフです
 Bottom	下
 Brightness	明るさ
 Built-in screen	内蔵ディスプレイ
+Click	クリック
+Ctrl+Shift+Space	Ctrl+Shift+Space
+Hover	ホバー
+Open island	アイランドを開く
+Open island key	アイランドを開くキー
+Opens or closes the island from any app	どのアプリからでもアイランドを開閉します
+Point at the closed island, or click it	閉じているアイランドにカーソルを合わせるか、クリックしてください
 Screen {}	ディスプレイ {}
 Brightness can't be changed on this screen	この画面では明るさを変更できません
 Busy	予定あり
@@ -619,7 +627,7 @@ under 1 min	1 分未満
 {} h {} min	{} 時間 {} 分
 {} is out of range	{} は範囲外です
 {} is ready	{} の準備ができました
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} は別のアプリで使われています。[設定] の [タブ] で別のキーを選んでください。
+{} is taken by another app. Pick other keys in Settings.	{} は別のアプリで使われています。[設定] で別のキーを選んでください。
 {} min	{} 分
 {} more, scroll here	あと {} 件、ここでスクロール
 {} on the shelf	シェルフに {} 件

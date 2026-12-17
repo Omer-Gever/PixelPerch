@@ -23,6 +23,7 @@ All	Все
 All apps	Все приложения
 All day	Весь день
 Allow it in Windows Settings › Privacy & security › Notifications	Разрешите в разделе Параметры Windows › Конфиденциальность и защита › Уведомления
+Alt+`	Alt+`
 Alt+Space	Alt+Пробел
 Always	Всегда
 Animation speed	Скорость анимации
@@ -46,6 +47,13 @@ Bluetooth is off	Bluetooth выключен
 Bottom	Снизу
 Brightness	Яркость
 Built-in screen	Встроенный экран
+Click	Клик
+Ctrl+Shift+Space	Ctrl+Shift+Пробел
+Hover	Наведение
+Open island	Открыть остров
+Open island key	Клавиша открытия острова
+Opens or closes the island from any app	Открывает или закрывает остров из любого приложения
+Point at the closed island, or click it	Наведите курсор на закрытый остров или нажмите на него
 Screen {}	Экран {}
 Brightness can't be changed on this screen	Яркость этого экрана нельзя изменить
 Busy	Занят
@@ -619,7 +627,7 @@ under 1 min	менее 1 мин
 {} h {} min	{} ч {} мин
 {} is out of range	{} вне зоны доступа
 {} is ready	Версия {} готова
-{} is taken by another app. Pick other keys in Settings, Tabs.	Сочетание {} занято другим приложением. Выберите другие клавиши в Параметрах, раздел «Вкладки».
+{} is taken by another app. Pick other keys in Settings.	Сочетание {} занято другим приложением. Выберите другие клавиши в Параметрах.
 {} min	{} мин
 {} more, scroll here	Еще {}, прокрутите
 {} on the shelf	На полке: {}

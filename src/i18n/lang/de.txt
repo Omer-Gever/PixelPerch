@@ -23,6 +23,7 @@ All	Alle
 All apps	Alle Apps
 All day	Ganztägig
 Allow it in Windows Settings › Privacy & security › Notifications	In den Windows-Einstellungen › Datenschutz und Sicherheit › Benachrichtigungen zulassen
+Alt+`	Alt+`
 Alt+Space	Alt+Leertaste
 Always	Immer
 Animation speed	Animationstempo
@@ -46,6 +47,13 @@ Bluetooth is off	Bluetooth ist aus
 Bottom	Unten
 Brightness	Helligkeit
 Built-in screen	Integrierter Bildschirm
+Click	Klicken
+Ctrl+Shift+Space	Strg+Umschalt+Leertaste
+Hover	Darüberfahren
+Open island	Insel öffnen
+Open island key	Taste zum Öffnen der Insel
+Opens or closes the island from any app	Öffnet oder schließt die Insel aus jeder beliebigen App
+Point at the closed island, or click it	Zeiger auf die geschlossene Insel bewegen oder darauf klicken
 Screen {}	Bildschirm {}
 Brightness can't be changed on this screen	Helligkeit ist auf diesem Bildschirm nicht änderbar
 Busy	Gebucht
@@ -619,7 +627,7 @@ under 1 min	unter 1 Min.
 {} h {} min	{} Std. {} Min.
 {} is out of range	{} ist außer Reichweite
 {} is ready	{} ist bereit
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} wird von einer anderen App verwendet. Wählen Sie andere Tasten unter Einstellungen, Tabs.
+{} is taken by another app. Pick other keys in Settings.	{} wird von einer anderen App verwendet. Wählen Sie andere Tasten unter Einstellungen.
 {} min	{} Min.
 {} more, scroll here	{} weitere, hier scrollen
 {} on the shelf	{} in der Ablage

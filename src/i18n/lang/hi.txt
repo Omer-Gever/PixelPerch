@@ -23,6 +23,7 @@ All	सभी
 All apps	सभी ऐप्स
 All day	पूरे दिन
 Allow it in Windows Settings › Privacy & security › Notifications	इसे Windows सेटिंग्स › गोपनीयता और सुरक्षा › सूचनाएँ में अनुमति दें
+Alt+`	Alt+`
 Alt+Space	Alt+Space
 Always	हमेशा
 Animation speed	एनिमेशन गति
@@ -46,6 +47,13 @@ Bluetooth is off	Bluetooth बंद है
 Bottom	नीचे
 Brightness	चमक
 Built-in screen	बिल्ट-इन स्क्रीन
+Click	क्लिक करें
+Ctrl+Shift+Space	Ctrl+Shift+Space
+Hover	होवर
+Open island	आइलैंड खोलें
+Open island key	आइलैंड खोलने की कुंजी
+Opens or closes the island from any app	किसी भी ऐप से आइलैंड को खोलता या बंद करता है
+Point at the closed island, or click it	बंद आइलैंड पर पॉइंट करें, या उस पर क्लिक करें
 Screen {}	स्क्रीन {}
 Brightness can't be changed on this screen	इस स्क्रीन पर चमक नहीं बदली जा सकती
 Busy	व्यस्त
@@ -619,7 +627,7 @@ under 1 min	1 मिनट से कम
 {} h {} min	{} घं. {} मिनट
 {} is out of range	{} रेंज से बाहर है
 {} is ready	{} तैयार है
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} किसी दूसरे ऐप द्वारा उपयोग में है। सेटिंग्स, टैब में दूसरी कुंजियाँ चुनें।
+{} is taken by another app. Pick other keys in Settings.	{} किसी दूसरे ऐप द्वारा उपयोग में है। सेटिंग्स में दूसरी कुंजियाँ चुनें।
 {} min	{} मिनट
 {} more, scroll here	{} और, यहाँ स्क्रॉल करें
 {} on the shelf	शेल्फ़ पर {}

@@ -63,6 +63,14 @@ pub enum Shape {
     Hanging,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum OpenOn {
+    #[default]
+    Hover,
+    Click,
+}
+
 /// What the closed island shows while nothing is going on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -146,6 +154,8 @@ pub struct IslandCfg {
     /// Gap from the top edge; ignored when `shape = "hanging"`.
     pub top_offset: f32,
     pub collapse_delay_ms: u32,
+    pub open_on: OpenOn,
+    pub key: Hotkey,
     /// How long the pointer must rest on the closed island before it opens.
     pub hover_delay_ms: u32,
     pub hide_in_fullscreen: bool,
@@ -194,6 +204,8 @@ impl Default for IslandCfg {
             radius_expanded: 28.0,
             top_offset: 8.0,
             collapse_delay_ms: 350,
+            open_on: OpenOn::Hover,
+            key: Hotkey::default(),
             hover_delay_ms: 250,
             hide_in_fullscreen: true,
             dodge: Dodge::Slim,
@@ -1214,6 +1226,28 @@ speed = \"quick\"
         let mut h = ConfigHolder { current: parse("theme=\"black\"").unwrap() };
         assert!(h.reload("theme = ").is_err());
         assert_eq!(h.current.theme, "black");
+    }
+
+    #[test]
+    fn the_island_opens_on_hover_without_a_key_by_default() {
+        let island = parse("").unwrap().island;
+        assert_eq!(island.open_on, OpenOn::Hover);
+        assert!(island.key.is("off"));
+        assert_eq!(parse("[island]\nopen_on = \"hover\"\nkey = \"off\"").unwrap().island, island);
+    }
+
+    #[test]
+    fn the_island_can_open_with_a_click_or_a_key() {
+        let island = parse("[island]\nopen_on = \"click\"\nkey = \"alt+`\"").unwrap().island;
+        assert_eq!(island.open_on, OpenOn::Click);
+        assert!(island.key.is("alt+`"));
+    }
+
+    #[test]
+    fn the_island_rejects_unknown_ways_to_open() {
+        for value in ["double", "Click", ""] {
+            assert!(parse(&format!("[island]\nopen_on = \"{value}\"")).is_err());
+        }
     }
 
     #[test]

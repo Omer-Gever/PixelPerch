@@ -23,6 +23,7 @@ All	全部
 All apps	所有应用
 All day	全天
 Allow it in Windows Settings › Privacy & security › Notifications	请在 Windows 设置 › 隐私和安全性 › 通知中允许
+Alt+`	Alt+`
 Alt+Space	Alt+Space
 Always	始终
 Animation speed	动画速度
@@ -46,6 +47,13 @@ Bluetooth is off	蓝牙已关闭
 Bottom	底部
 Brightness	亮度
 Built-in screen	内置屏幕
+Click	点击
+Ctrl+Shift+Space	Ctrl+Shift+Space
+Hover	悬停
+Open island	打开岛屿
+Open island key	打开岛屿的按键
+Opens or closes the island from any app	从任何应用程序打开或关闭岛屿
+Point at the closed island, or click it	将光标置于关闭的岛屿上，或点击它
 Screen {}	屏幕 {}
 Brightness can't be changed on this screen	无法更改此屏幕的亮度
 Busy	忙碌
@@ -619,7 +627,7 @@ under 1 min	不到 1 分钟
 {} h {} min	{} 小时 {} 分钟
 {} is out of range	{} 不在范围内
 {} is ready	{} 已就绪
-{} is taken by another app. Pick other keys in Settings, Tabs.	{} 已被其他应用占用。请在“设置 › 标签页”中选择其他快捷键。
+{} is taken by another app. Pick other keys in Settings.	{} 已被其他应用占用。请在“设置”中选择其他快捷键。
 {} min	{} 分钟
 {} more, scroll here	还有 {} 项，在此滚动
 {} on the shelf	文件架上有 {} 项
