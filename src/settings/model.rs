@@ -535,6 +535,11 @@ pub fn pages() -> Vec<Page> {
                     k!("Fetched from LRCLIB using only the song title and artist"),
                     toggle("music", "lyrics", |c| c.music.lyrics),
                 ),
+                row(
+                    k!("Lyrics on closed island"),
+                    k!("Show the current line on the closed island while playing"),
+                    toggle("music", "closed_lyrics", |c| c.music.closed_lyrics),
+                ),
                 row(k!("Island in the music's colour"), k!("While something plays"), toggle("music", "tint", |c| c.music.tint)),
                 row(k!("Clock while music plays"), k!("On the closed island, between the cover and the bars"), toggle("music", "clock", |c| c.music.clock)),
                 row(k!("Only icons on the buttons"), k!("Under the record: the apps' icons, without their names"), toggle("music", "icons_only", |c| c.music.icons_only)),

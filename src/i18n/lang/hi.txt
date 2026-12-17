@@ -724,3 +724,5 @@ From the top	ऊपर से
 Icons on a side dock	किनारे के डॉक पर आइकन
 Start at the top and add below, or centred along the side	ऊपर से शुरू करें और नीचे जोड़ें, या किनारे के साथ केंद्र में रखें
 Player doesn't report progress	प्लेयर प्रगति की जानकारी नहीं देता
+Lyrics on closed island	बंद आइलैंड पर लिरिक्स
+Show the current line on the closed island while playing	प्ले करते समय बंद आइलैंड पर वर्तमान लाइन दिखाएं

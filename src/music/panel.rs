@@ -66,6 +66,31 @@ const LYRIC_H: f32 = 44.0;
 /// volume row sits under them.
 const CONTROLS_CY: f32 = 34.0;
 const NO_LYRICS: &str = k!("No lyrics for this track");
+/// Shortest one-shot wait before the closed island redraws for the next lyric line.
+const MIN_LYRIC_DELAY_MS: u32 = 150;
+
+/// Current non-empty synced lyric line and delay (ms) until the next line timestamp.
+pub fn live_lyric(lines: &[LyricLine], pos_ms: u64) -> (Option<String>, Option<u32>) {
+    if lines.is_empty() {
+        return (None, None);
+    }
+    let (lyric, search_from) = match current_line(lines, pos_ms) {
+        Some(i) => {
+            let text = lines[i].text.trim();
+            ((!text.is_empty()).then(|| text.to_string()), i + 1)
+        }
+        None => (None, 0),
+    };
+    let next_ms = lines[search_from..]
+        .iter()
+        .find(|l| u64::from(l.at_ms) > pos_ms)
+        .map(|next| {
+            u64::from(next.at_ms)
+                .saturating_sub(pos_ms)
+                .clamp(u64::from(MIN_LYRIC_DELAY_MS), u64::from(u32::MAX)) as u32
+        });
+    (lyric, next_ms)
+}
 
 /// The note shown in place of lyrics once a lookup found none.
 fn lyric_note(on: bool, lines: Option<&Vec<LyricLine>>) -> Option<&'static str> {
@@ -341,6 +366,7 @@ pub struct MusicPanel {
     /// Seek fraction while the user drags the bar.
     drag: Option<f32>,
     lyrics_on: bool,
+    closed_lyrics_on: bool,
     /// Recent tracks' lyrics (empty = looked up, none found).
     lyrics: VecDeque<(TrackKey, Vec<LyricLine>)>,
     lyrics_pending: Option<TrackKey>,
@@ -370,6 +396,7 @@ impl MusicPanel {
             art_accent: None,
             drag: None,
             lyrics_on: false,
+            closed_lyrics_on: false,
             lyrics: VecDeque::new(),
             lyrics_pending: None,
             pressed: None,
@@ -422,6 +449,7 @@ impl MusicPanel {
     /// Asks LRCLIB once per track, only when lyrics are turned on.
     fn maybe_fetch_lyrics(&mut self, ctx: &Ctx) {
         self.lyrics_on = ctx.cfg.music.lyrics;
+        self.closed_lyrics_on = ctx.cfg.music.closed_lyrics;
         let Some(s) = &self.snap else { return };
         if !self.lyrics_on || s.title.is_empty() {
             return;
@@ -677,6 +705,10 @@ impl Panel for MusicPanel {
                     self.snap.is_some()
                 }
             }
+            AppEvent::ConfigChanged => {
+                self.maybe_fetch_lyrics(ctx);
+                self.snap.is_some()
+            }
             AppEvent::Lyrics { key, lines } => {
                 if self.lyrics_pending.as_ref() == Some(key) {
                     self.lyrics_pending = None;
@@ -702,12 +734,22 @@ impl Panel for MusicPanel {
         if !s.playing {
             return None;
         }
+        let (lyric, next_lyric_ms) = if self.lyrics_on && self.closed_lyrics_on {
+            let pos = estimate_position(s, now_ms());
+            self.lines_for(&(s.title.clone(), s.artist.clone()))
+                .map(|lines| live_lyric(lines, pos))
+                .unwrap_or((None, None))
+        } else {
+            (None, None)
+        };
         Some(Live {
             art: self.art.clone(),
             color: self.art_accent.unwrap_or(Rgba(0xFF, 0xFF, 0xFF, 0xFF)),
             playing: true,
             title: s.title.clone(),
             artist: s.artist.clone(),
+            lyric,
+            next_lyric_ms,
         })
     }
 }
@@ -724,6 +766,56 @@ mod tests {
         assert_eq!(lyric_note(true, Some(&vec![line])), None);
         assert_eq!(lyric_note(true, None), None);
         assert_eq!(lyric_note(false, Some(&Vec::new())), None);
+    }
+
+    #[test]
+    fn live_lyric_handles_before_first_mid_track_instrumental_and_last_line() {
+        let l = |at_ms, text: &str| LyricLine { at_ms, text: text.into() };
+        let lines = [
+            l(5_000, "First line"),
+            l(9_000, "   "),
+            l(12_000, "Second line"),
+            l(15_000, "Final line"),
+        ];
+        // Empty input yields nothing.
+        assert_eq!(live_lyric(&[], 1_000), (None, None));
+        // Before first timestamp: no line yet, one-shot wait until first line.
+        assert_eq!(live_lyric(&lines, 2_000), (None, Some(3_000)));
+        // Exact boundary on first line: shows line and exact wait to next.
+        assert_eq!(live_lyric(&lines, 5_000), (Some("First line".into()), Some(4_000)));
+        // Very close to next boundary: wait is clamped to MIN_LYRIC_DELAY_MS.
+        assert_eq!(live_lyric(&lines, 8_950), (Some("First line".into()), Some(MIN_LYRIC_DELAY_MS)));
+        // Empty/whitespace instrumental line falls back to None while still scheduling next.
+        assert_eq!(live_lyric(&lines, 9_500), (None, Some(2_500)));
+        // Last line has no next boundary.
+        assert_eq!(live_lyric(&lines, 15_000), (Some("Final line".into()), None));
+        assert_eq!(live_lyric(&lines, 25_000), (Some("Final line".into()), None));
+    }
+
+    #[test]
+    fn closed_island_live_lyric_requires_both_flags_and_playing() {
+        let mut m = playing();
+        // Disabled by default (closed_lyrics_on == false): no lyric or timer.
+        let live = m.live().expect("playing");
+        assert_eq!(live.lyric, None);
+        assert_eq!(live.next_lyric_ms, None);
+
+        // Both flags on while playing: populates current lyric and delay to next line.
+        m.closed_lyrics_on = true;
+        let live = m.live().expect("playing");
+        assert_eq!(live.lyric.as_deref(), Some("And the lights come on below"));
+        assert!(live.next_lyric_ms.is_some());
+
+        // Main lyrics flag off: clears closed lyric even if closed_lyrics_on is true.
+        m.lyrics_on = false;
+        let live = m.live().expect("playing");
+        assert_eq!(live.lyric, None);
+        assert_eq!(live.next_lyric_ms, None);
+
+        // Paused: live() itself is None.
+        m.lyrics_on = true;
+        m.snap.as_mut().unwrap().playing = false;
+        assert!(m.live().is_none());
     }
 
     #[test]

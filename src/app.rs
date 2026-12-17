@@ -92,6 +92,8 @@ const TIMER_AREA: usize = 13;
 /// Windows has changed its colours: a look at the accent once they have settled.
 const TIMER_ACCENT: usize = 15;
 const ACCENT_WAIT_MS: u32 = 300;
+/// One-shot timer for the next synced lyric line on the closed island.
+const TIMER_LYRIC: usize = 16;
 /// The pointer moving over a scrolling tab wakes its bar this often at most (ms).
 const BAR_WAKE_MS: u64 = 500;
 const AREA_AGAIN_MS: u32 = 400;
@@ -279,17 +281,33 @@ fn live_title_area(full: RectF) -> RectF {
     RectF { x, w: (end - x).max(0.0), ..full }
 }
 
-/// The song's title over its artist, each cut short with "…".
+/// The subtitle line on the wider closed music island: the active lyric when
+/// available, otherwise the artist.
+fn live_subtitle(l: &crate::panels::Live) -> &str {
+    l.lyric.as_deref().filter(|s| !s.is_empty()).unwrap_or(&l.artist)
+}
+
+/// One-shot wait (ms) until the closed island's next lyric line, only while
+/// closed in `SizeClass::Music`, visible, not paused, and playing.
+fn closed_lyric_delay(size: SizeClass, paused: bool, presence: Presence, live: Option<&crate::panels::Live>) -> Option<u32> {
+    if size != SizeClass::Music || paused || presence == Presence::Hidden {
+        return None;
+    }
+    live.filter(|l| l.playing)?.next_lyric_ms
+}
+
+/// The song's title over its artist (or current synced lyric), each cut short with "…".
 fn draw_live_title(p: &mut Painter, area: RectF, l: &crate::panels::Live, theme: &crate::config::Theme) {
     let mid = area.y + area.h / 2.0;
     let title = TextStyle { size: 12.0, weight: 600, color: theme.text, ..TextStyle::default() };
-    if l.artist.is_empty() {
+    let sub = live_subtitle(l);
+    if sub.is_empty() {
         p.text(&l.title, RectF { y: mid - 8.0, h: 16.0, ..area }, &title);
         return;
     }
     p.text(&l.title, RectF { y: mid - 15.0, h: 15.0, ..area }, &title);
     let artist = TextStyle { size: 11.0, color: theme.subtext, ..TextStyle::default() };
-    p.text(&l.artist, RectF { y: mid, h: 14.0, ..area }, &artist);
+    p.text(sub, RectF { y: mid, h: 14.0, ..area }, &artist);
 }
 
 /// The unread count on the closed island (#73): small, in the accent colour.
@@ -872,7 +890,8 @@ impl App {
     /// The size the island takes while closed.
     fn rest_size(&self) -> SizeClass {
         let island = &self.cfg.current.island;
-        rest_size(self.presence, self.is_live(), island.idle, island.music_line, island.music_title)
+        let wide_music = island.music_title || (self.cfg.current.music.lyrics && self.cfg.current.music.closed_lyrics);
+        rest_size(self.presence, self.is_live(), island.idle, island.music_line, wide_music)
     }
 
     /// Whether music started or ended while closed, for another size, or to
@@ -1225,6 +1244,14 @@ impl App {
                 SetTimer(Some(self.hwnd()), TIMER_IDLE, if counting { COUNTDOWN_MS } else { clock::delay_now() }, None);
             } else {
                 let _ = KillTimer(Some(self.hwnd()), TIMER_IDLE);
+            }
+            let live = (self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden)
+                .then(|| self.panels.iter().find_map(|p| p.live()))
+                .flatten();
+            if let Some(ms) = closed_lyric_delay(self.size, self.paused, self.presence, live.as_ref()) {
+                SetTimer(Some(self.hwnd()), TIMER_LYRIC, ms, None);
+            } else {
+                let _ = KillTimer(Some(self.hwnd()), TIMER_LYRIC);
             }
         }
     }
@@ -1694,6 +1721,11 @@ impl App {
         }
         self.update_foreground_watch();
         self.tell_tabs();
+        let hwnd = self.tx.hwnd();
+        for p in self.panels.iter_mut() {
+            let mut ctx = Ctx { cfg: &self.cfg.current, tx: &self.tx, hwnd, dev: &self.dev };
+            p.on_event(&AppEvent::ConfigChanged, &mut ctx);
+        }
         self.presence = self.compute_presence();
         if self.size != SizeClass::Expanded {
             self.size = self.rest_size();
@@ -1728,6 +1760,7 @@ impl App {
         for p in self.panels.iter_mut() {
             p.on_visibility(show);
         }
+        self.update_tick();
     }
 
     fn set_polling(&mut self, on: bool) {
@@ -2125,6 +2158,16 @@ impl App {
             WM_TIMER if wparam.0 == TIMER_IDLE => {
                 // The next minute (redrawing sets the timer again).
                 self.redraw();
+                Some(LRESULT(0))
+            }
+            WM_TIMER if wparam.0 == TIMER_LYRIC => {
+                // One-shot: kill immediately; redraw arms the next boundary if still needed.
+                unsafe {
+                    let _ = KillTimer(Some(self.hwnd()), TIMER_LYRIC);
+                }
+                if self.size == SizeClass::Music && !self.paused && self.presence != Presence::Hidden {
+                    self.redraw();
+                }
                 Some(LRESULT(0))
             }
             WM_TIMER if wparam.0 == TIMER_RECHECK => {
@@ -2728,6 +2771,45 @@ mod tests {
         assert!(t.x >= full.x + LIVE_PAD + LIVE_ART, "after the cover");
         assert!(t.x + t.w <= full.x + full.w - LIVE_PAD - LIVE_BARS_W, "before the bars");
         assert!(t.w > 200.0, "room for a title");
+    }
+
+    #[test]
+    fn closed_music_subtitle_prefers_lyric_and_falls_back_to_artist() {
+        let mut live = crate::panels::Live {
+            art: None,
+            color: crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xFF),
+            playing: true,
+            title: "Song".into(),
+            artist: "Artist".into(),
+            lyric: Some("Current lyric line".into()),
+            next_lyric_ms: Some(2_400),
+        };
+        assert_eq!(live_subtitle(&live), "Current lyric line");
+        live.lyric = Some(String::new());
+        assert_eq!(live_subtitle(&live), "Artist");
+        live.lyric = None;
+        assert_eq!(live_subtitle(&live), "Artist");
+    }
+
+    #[test]
+    fn closed_lyric_timer_only_arms_while_closed_visible_and_playing() {
+        let live = crate::panels::Live {
+            art: None,
+            color: crate::config::Rgba(0xFF, 0xFF, 0xFF, 0xFF),
+            playing: true,
+            title: "Song".into(),
+            artist: "Artist".into(),
+            lyric: Some("Line".into()),
+            next_lyric_ms: Some(1_800),
+        };
+        assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&live)), Some(1_800));
+        assert_eq!(closed_lyric_delay(SizeClass::Expanded, false, Presence::Normal, Some(&live)), None);
+        assert_eq!(closed_lyric_delay(SizeClass::Collapsed, false, Presence::Normal, Some(&live)), None);
+        assert_eq!(closed_lyric_delay(SizeClass::Slim, false, Presence::Slim, Some(&live)), None);
+        assert_eq!(closed_lyric_delay(SizeClass::Music, true, Presence::Normal, Some(&live)), None);
+        assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Hidden, Some(&live)), None);
+        let paused = crate::panels::Live { playing: false, ..live };
+        assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Normal, Some(&paused)), None);
     }
 
     #[test]

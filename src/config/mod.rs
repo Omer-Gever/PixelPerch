@@ -359,6 +359,8 @@ impl Default for PopupsCfg {
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
     pub lyrics: bool,
+    /// Show the current synced lyric line on the closed island while playing.
+    pub closed_lyrics: bool,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
     /// The player the island follows when several have music: its
@@ -1245,5 +1247,11 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
         assert_eq!(parse("[island]\nclock_size = 135").unwrap().island.clock_scale(), 1.35);
         assert_eq!(parse("[island]\nclock_size = 50").unwrap().island.clock_scale(), 1.0);
         assert_eq!(parse("[island]\nclock_size = 250").unwrap().island.clock_scale(), 1.5);
+    }
+
+    #[test]
+    fn closed_lyrics_defaults_off_and_parses() {
+        assert!(!parse("").unwrap().music.closed_lyrics);
+        assert!(parse("[music]\nclosed_lyrics = true\n").unwrap().music.closed_lyrics);
     }
 }
