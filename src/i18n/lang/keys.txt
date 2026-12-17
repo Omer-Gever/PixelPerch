@@ -80,6 +80,7 @@ Clipboard history, screenshots and wallpapers
 Clipboard settings
 Clock
 Clock on the dock
+Clock size
 Clock while music plays
 Close
 Close after leaving

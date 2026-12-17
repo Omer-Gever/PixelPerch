@@ -81,6 +81,7 @@ Close all windows	Fechar todas as janelas
 Close window	Fechar janela
 Closed corners	Cantos (fechada)
 Closed height	Altura (fechada)
+Clock size	Tamanho do relógio
 Closed width	Largura (fechada)
 Closing…	Fechando…
 Cloudy	Nublado

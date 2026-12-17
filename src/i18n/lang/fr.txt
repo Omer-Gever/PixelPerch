@@ -81,6 +81,7 @@ Close all windows	Fermer toutes les fenêtres
 Close window	Fermer la fenêtre
 Closed corners	Coins (fermé)
 Closed height	Hauteur (fermé)
+Clock size	Taille de l'horloge
 Closed width	Largeur (fermé)
 Closing…	Fermeture…
 Cloudy	Nuageux

@@ -94,6 +94,7 @@ Close all windows	סגור את כל החלונות
 Close window	סגור חלון
 Closed corners	פינות במצב סגור
 Closed height	גובה במצב סגור
+Clock size	גודל השעון
 Closed width	רוחב במצב סגור
 Closing…	סוגר…
 Cloudy	מעונן

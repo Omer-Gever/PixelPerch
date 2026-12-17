@@ -81,6 +81,7 @@ Close all windows	모든 창 닫기
 Close window	창 닫기
 Closed corners	닫힘 상태 모서리
 Closed height	닫힘 상태 높이
+Clock size	시계 크기
 Closed width	닫힘 상태 너비
 Closing…	닫는 중…
 Cloudy	흐림

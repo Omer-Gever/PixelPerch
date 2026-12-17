@@ -81,6 +81,7 @@ Close all windows	关闭所有窗口
 Close window	关闭窗口
 Closed corners	收起时圆角
 Closed height	收起时高度
+Clock size	时钟大小
 Closed width	收起时宽度
 Closing…	正在关闭…
 Cloudy	阴

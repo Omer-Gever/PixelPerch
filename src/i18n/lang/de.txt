@@ -81,6 +81,7 @@ Close all windows	Alle Fenster schließen
 Close window	Fenster schließen
 Closed corners	Ecken (geschlossen)
 Closed height	Höhe (geschlossen)
+Clock size	Uhrgröße
 Closed width	Breite (geschlossen)
 Closing…	Wird geschlossen…
 Cloudy	Bewölkt

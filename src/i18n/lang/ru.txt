@@ -81,6 +81,7 @@ Close all windows	Закрыть все окна
 Close window	Закрыть окно
 Closed corners	Углы в закрытом виде
 Closed height	Высота в закрытом виде
+Clock size	Размер часов
 Closed width	Ширина в закрытом виде
 Closing…	Закрытие…
 Cloudy	Облачно

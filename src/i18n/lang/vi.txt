@@ -81,6 +81,7 @@ Close all windows	Đóng tất cả cửa sổ
 Close window	Đóng cửa sổ
 Closed corners	Góc khi đóng
 Closed height	Chiều cao khi đóng
+Clock size	Kích thước đồng hồ
 Closed width	Chiều rộng khi đóng
 Closing…	Đang đóng…
 Cloudy	Nhiều mây

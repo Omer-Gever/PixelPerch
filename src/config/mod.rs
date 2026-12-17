@@ -167,6 +167,19 @@ pub struct IslandCfg {
     /// Windows keeps a strip at the top free for the island, so maximised
     /// and snapped windows stop below it (#28).
     pub reserve: bool,
+    /// Size of the closed idle clock, in percent (`100..=150`) (#62).
+    pub clock_size: f32,
+}
+
+/// Bounds for `[island] clock_size` (percent).
+pub const CLOCK_SIZE_MIN: f32 = 100.0;
+pub const CLOCK_SIZE_MAX: f32 = 150.0;
+
+impl IslandCfg {
+    /// Scale factor for the closed idle clock pill (`1.0..=1.5`).
+    pub fn clock_scale(&self) -> f32 {
+        self.clock_size.clamp(CLOCK_SIZE_MIN, CLOCK_SIZE_MAX) / 100.0
+    }
 }
 
 impl Default for IslandCfg {
@@ -192,6 +205,7 @@ impl Default for IslandCfg {
             music_line: false,
             music_title: false,
             reserve: false,
+            clock_size: CLOCK_SIZE_MIN,
         }
     }
 }
@@ -1221,5 +1235,15 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
     fn unknown_theme_name_falls_back_to_glass() {
         let c = parse("theme=\"nope\"").unwrap();
         assert_eq!(c.active_theme().backdrop, Backdrop::Glass);
+    }
+
+    #[test]
+    fn clock_size_defaults_to_100_and_clamps_to_100_150() {
+        let def = parse("").unwrap().island;
+        assert_eq!(def.clock_size, 100.0);
+        assert_eq!(def.clock_scale(), 1.0);
+        assert_eq!(parse("[island]\nclock_size = 135").unwrap().island.clock_scale(), 1.35);
+        assert_eq!(parse("[island]\nclock_size = 50").unwrap().island.clock_scale(), 1.0);
+        assert_eq!(parse("[island]\nclock_size = 250").unwrap().island.clock_scale(), 1.5);
     }
 }

@@ -81,6 +81,7 @@ Close all windows	सभी विंडो बंद करें
 Close window	विंडो बंद करें
 Closed corners	बंद होने पर कोने
 Closed height	बंद होने पर ऊँचाई
+Clock size	घड़ी का आकार
 Closed width	बंद होने पर चौड़ाई
 Closing…	बंद हो रहा है…
 Cloudy	बादल

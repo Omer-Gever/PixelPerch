@@ -81,6 +81,7 @@ Close all windows	Cerrar todas las ventanas
 Close window	Cerrar ventana
 Closed corners	Esquinas (cerrada)
 Closed height	Alto (cerrada)
+Clock size	Tamaño del reloj
 Closed width	Ancho (cerrada)
 Closing…	Cerrando…
 Cloudy	Nublado
