@@ -726,3 +726,5 @@ Start at the top and add below, or centred along the side	Empezar arriba y añad
 Player doesn't report progress	El reproductor no informa el progreso
 Lyrics on closed island	Letras en la isla cerrada
 Show the current line on the closed island while playing	Mostrar la línea actual en la isla cerrada durante la reproducción
+Always show clock in fullscreen	Mostrar siempre el reloj en pantalla completa
+Keeps the clock pill visible even when a fullscreen app is open	Mantiene visible la píldora del reloj incluso con apps en pantalla completa

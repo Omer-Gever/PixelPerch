@@ -726,3 +726,5 @@ Start at the top and add below, or centred along the side	ऊपर से श�
 Player doesn't report progress	प्लेयर प्रगति की जानकारी नहीं देता
 Lyrics on closed island	बंद आइलैंड पर लिरिक्स
 Show the current line on the closed island while playing	प्ले करते समय बंद आइलैंड पर वर्तमान लाइन दिखाएं
+Always show clock in fullscreen	फ़ुलस्क्रीन में घड़ी हमेशा दिखाएँ
+Keeps the clock pill visible even when a fullscreen app is open	फ़ुलस्क्रीन ऐप खुले होने पर भी घड़ी पिल दिखाई देती रहती है

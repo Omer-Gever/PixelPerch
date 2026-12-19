@@ -726,3 +726,5 @@ Start at the top and add below, or centred along the side	Üstten başlar, yenil
 Player doesn't report progress	Oynatıcı ilerleme bilgisi bildirmiyor
 Lyrics on closed island	Kapalı adada şarkı sözleri
 Show the current line on the closed island while playing	Oynatma sırasında mevcut satırı kapalı adada göster
+Always show clock in fullscreen	Tam ekranda saati her zaman göster
+Keeps the clock pill visible even when a fullscreen app is open	Tam ekran bir uygulama açıkken bile saat kapsülünü görünür tutar

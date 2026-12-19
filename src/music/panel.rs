@@ -51,6 +51,8 @@ const PLAY_FROM_RIGHT: f32 = 74.0;
 const NEXT_FROM_RIGHT: f32 = 22.0;
 /// The filled play/pause circle.
 const PLAY_R: f32 = 23.0;
+/// Its light lies under it, so it must be larger to be seen: a ring around it.
+const PLAY_LIGHT_R: f32 = PLAY_R + 5.0;
 /// Clear space between the titles and the first button.
 const TEXT_GAP: f32 = 16.0;
 const CHIP_H: f32 = 18.0;
@@ -121,12 +123,19 @@ fn pause_glyph(p: &mut Painter, cx: f32, cy: f32, s: f32, c: Rgba) {
     }
 }
 
+/// Where the flat sides of the two skip triangles, each `w` wide, go. A
+/// triangle is heavier at its flat side, so it is their weight that is centred
+/// on `cx`: with their edges centred they look off in the round light.
+fn skip_sides(cx: f32, w: f32, dir: f32) -> [f32; 2] {
+    let first = cx - dir * w * 5.0 / 6.0;
+    [first, first + dir * w]
+}
+
 /// Two triangles pointing right (`dir` = 1) or left (`dir` = -1).
 fn skip_glyph(p: &mut Painter, cx: f32, cy: f32, s: f32, dir: f32, c: Rgba) {
     let w = s * 0.5;
     let h = s * 0.62;
-    for i in [0.0, 1.0] {
-        let x0 = cx + dir * (i * w - w);
+    for x0 in skip_sides(cx, w, dir) {
         soft(p, &[v(x0, cy - h / 2.0), v(x0 + dir * w, cy), v(x0, cy + h / 2.0)], c);
     }
 }
@@ -265,10 +274,9 @@ fn draw_controls(
     }
     skip_glyph(p, next, cy, 18.0, 1.0, c);
     for (x, a) in [(prev, MusicAction::Prev), (play, MusicAction::PlayPause), (next, MusicAction::Next)] {
-        let rect = RectF { x: x - BUTTON_R, y: cy - BUTTON_R, w: 2.0 * BUTTON_R, h: 2.0 * BUTTON_R };
-        if a != MusicAction::PlayPause {
-            p.light_as(rect, BUTTON_R);
-        }
+        let radius = if a == MusicAction::PlayPause { PLAY_LIGHT_R } else { BUTTON_R };
+        let rect = RectF { x: x - radius, y: cy - radius, w: 2.0 * radius, h: 2.0 * radius };
+        p.light_as(rect, radius);
         hits.push(HitRegion { rect, action: Action::Music(a), drag: false });
     }
 }
@@ -380,6 +388,8 @@ pub struct MusicPanel {
     audio: Option<Audio>,
     volume: Option<(f32, bool)>,
     volume_key: Option<String>,
+    volume_bar: Option<RectF>,
+    over_volume: bool,
     /// For while nothing plays.
     last: Option<empty::Last>,
     places: Vec<empty::Place>,
@@ -404,6 +414,8 @@ impl MusicPanel {
             audio: None,
             volume: None,
             volume_key: None,
+            volume_bar: None,
+            over_volume: false,
             last: None,
             places: Vec::new(),
             brands: Brands::default(),
@@ -428,8 +440,12 @@ impl MusicPanel {
     }
 
     /// The volume row under the play buttons: a mute button and a bar.
-    fn draw_volume(&self, p: &mut Painter, r: RectF, accent: Rgba, hits: &mut Vec<HitRegion>) {
-        let Some((level, muted)) = self.volume else { return };
+    fn draw_volume(&mut self, p: &mut Painter, r: RectF, accent: Rgba, hits: &mut Vec<HitRegion>) {
+        let Some((level, muted)) = self.volume else {
+            self.volume_bar = None;
+            self.over_volume = false;
+            return;
+        };
         let theme = p.theme.clone();
         let y = r.y + r.h - 10.0;
         let icon = RectF { x: r.x + 4.0, y: y - 10.0, w: 20.0, h: 20.0 };
@@ -439,7 +455,28 @@ impl MusicPanel {
         let bar = RectF { x, y: y - 6.0, w: r.x + r.w - 10.0 - x, h: 12.0 };
         p.slider(bar, level, if muted { theme.subtext } else { accent });
         // A taller grab area than the bar; x and width must match the bar.
-        hits.push(HitRegion { rect: RectF { y: bar.y - 5.0, h: bar.h + 10.0, ..bar }, action: Action::VolumeBar, drag: true });
+        let grab = RectF { y: bar.y - 5.0, h: bar.h + 10.0, ..bar };
+        self.volume_bar = Some(grab);
+        hits.push(HitRegion { rect: grab, action: Action::VolumeBar, drag: true });
+    }
+
+    fn apply_volume(&mut self, f: f32) {
+        let f = f.clamp(0.0, 1.0);
+        if let Some(a) = &self.audio {
+            let done = match &self.volume_key {
+                Some(key) => a.set_app_volume(key, f),
+                None => a.set_volume(f),
+            };
+            if let Err(e) = done {
+                log::debug(&format!("music volume: {e}"));
+            }
+        }
+        if let Some(v) = &mut self.volume {
+            v.0 = f;
+            if f > 0.0 {
+                v.1 = false;
+            }
+        }
     }
 
     fn lines_for(&self, key: &TrackKey) -> Option<&Vec<LyricLine>> {
@@ -561,11 +598,17 @@ impl Panel for MusicPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.drag = None;
+        self.volume_bar = None;
+        self.over_volume = false;
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
         let theme = p.theme.clone();
-        let Some(s) = self.snap.clone() else { return empty::draw(p, area, self.last.as_ref(), &self.places, &mut self.brands, hits) };
+        let Some(s) = self.snap.clone() else {
+            self.volume_bar = None;
+            self.over_volume = false;
+            return empty::draw(p, area, self.last.as_ref(), &self.places, &mut self.brands, hits);
+        };
         let accent = self.accent(theme.accent);
         let now = now_ms();
         let key = (s.title.clone(), s.artist.clone());
@@ -646,22 +689,7 @@ impl Panel for MusicPanel {
                 true
             }
             Action::SetVolume(f) => {
-                let f = f.clamp(0.0, 1.0);
-                if let Some(a) = &self.audio {
-                    let done = match &self.volume_key {
-                        Some(key) => a.set_app_volume(key, f),
-                        None => a.set_volume(f),
-                    };
-                    if let Err(e) = done {
-                        log::debug(&format!("music volume: {e}"));
-                    }
-                }
-                if let Some(v) = &mut self.volume {
-                    v.0 = f;
-                    if f > 0.0 {
-                        v.1 = false;
-                    }
-                }
+                self.apply_volume(*f);
                 true
             }
             Action::ToggleMute => {
@@ -723,6 +751,20 @@ impl Panel for MusicPanel {
         }
     }
 
+    fn on_hover(&mut self, x: f32, y: f32) {
+        self.over_volume = self.volume_bar.is_some_and(|r| r.contains(x, y));
+    }
+
+    fn on_wheel(&mut self, delta: i32) -> bool {
+        if !self.over_volume || delta == 0 {
+            return false;
+        }
+        let Some((cur, _)) = self.volume else { return false };
+        let next = step_volume(cur, delta);
+        self.apply_volume(next);
+        true
+    }
+
     fn tick_ms(&self) -> Option<u32> {
         let moving = self.snap.as_ref().is_some_and(|s| s.playing && s.duration_ms > 0);
         let age = self.pressed.map(|(_, at)| now_ms().saturating_sub(at));
@@ -752,6 +794,13 @@ impl Panel for MusicPanel {
             next_lyric_ms,
         })
     }
+}
+
+/// One wheel detent (`120`) moves the music volume by 2% (matching `taskbar::VOLUME_PER_NOTCH`).
+const VOLUME_WHEEL_STEP: f32 = 0.02;
+
+fn step_volume(current: f32, delta: i32) -> f32 {
+    (current + (delta as f32 / 120.0) * VOLUME_WHEEL_STEP).clamp(0.0, 1.0)
 }
 
 #[cfg(test)]
@@ -936,10 +985,38 @@ mod tests {
     }
 
     #[test]
+    fn the_light_on_the_play_button_is_a_ring_around_it() {
+        let area = RectF { x: 0.0, y: 0.0, w: 500.0, h: 200.0 };
+        shot::take("music-light", 500, 200, |p| {
+            let mut hits = Vec::new();
+            p.keep_shapes();
+            draw_controls(p, area, true, p.theme.accent, None, &mut hits);
+            let shapes = p.take_shapes();
+            let (x, y) = (area.w - PLAY_FROM_RIGHT, CONTROLS_CY);
+            let (light, radius) = crate::ui::hover::target(&hits, &shapes, area, x, y).unwrap();
+            assert_eq!((light.x + radius, light.y + radius), (x, y), "around the button's centre");
+            assert_eq!((light.w, light.h), (2.0 * radius, 2.0 * radius), "a circle");
+            assert!(radius > PLAY_R, "it can be seen around the button");
+            // Clear of the buttons beside it and the volume bar under it.
+            assert!(hits.iter().all(|h| h.rect == light || h.rect.x + h.rect.w <= light.x || h.rect.x >= light.x + light.w));
+            assert!(light.y >= 0.0 && light.y + light.h <= ART - 21.0);
+        });
+    }
+
+    #[test]
     fn the_play_button_icon_reads_on_light_and_dark_colours() {
         assert_eq!(ink_on(Rgba(0xFF, 0xA8, 0x8C, 0xFF)), ON_ACCENT);
         assert_eq!(ink_on(Rgba(0x2B, 0xE4, 0xEA, 0xFF)), ON_ACCENT);
         assert_eq!(ink_on(Rgba(0x5A, 0x2D, 0x82, 0xFF)), Rgba(0xFF, 0xFF, 0xFF, 0xFF));
+    }
+
+    #[test]
+    fn the_weight_of_the_skip_icons_is_in_the_middle_of_their_light() {
+        for dir in [-1.0, 1.0] {
+            // A triangle's weight is a third of the way from its flat side.
+            let weight = skip_sides(100.0, 9.0, dir).iter().map(|x| x + dir * 3.0).sum::<f32>() / 2.0;
+            assert!((weight - 100.0).abs() < 0.001, "{dir}: {weight}");
+        }
     }
 
     #[test]
@@ -949,6 +1026,38 @@ mod tests {
         let (a, b) = (eq_bars(Some(0.4)), eq_bars(Some(2.1)));
         assert_ne!(a, b);
         assert!(a.iter().chain(&b).all(|h| (0.25..=1.0).contains(h)));
+    }
+
+    #[test]
+    fn step_volume_moves_by_two_percent_per_notch_and_clamps() {
+        assert!((step_volume(0.50, 120) - 0.52).abs() < 1e-6);
+        assert!((step_volume(0.50, -120) - 0.48).abs() < 1e-6);
+        assert!((step_volume(0.50, 60) - 0.51).abs() < 1e-6);
+        assert_eq!(step_volume(0.01, -120), 0.0);
+        assert_eq!(step_volume(0.99, 120), 1.0);
+    }
+
+    #[test]
+    fn scrolling_over_the_music_volume_bar_changes_and_unmutes_volume() {
+        let mut m = playing();
+        m.volume = Some((0.50, true));
+        m.volume_bar = Some(RectF { x: 100.0, y: 60.0, w: 120.0, h: 22.0 });
+        // Outside the volume bar: wheel does nothing.
+        m.on_hover(10.0, 10.0);
+        assert!(!m.on_wheel(120));
+        assert_eq!(m.volume, Some((0.50, true)));
+        // Inside the volume bar: scroll up raises level and unmutes.
+        m.on_hover(150.0, 70.0);
+        assert!(m.on_wheel(120));
+        let (lvl, muted) = m.volume.unwrap();
+        assert!((lvl - 0.52).abs() < 1e-6);
+        assert!(!muted);
+        // Fractional scroll down works and clamps at 0.0.
+        assert!(m.on_wheel(-60));
+        assert!((m.volume.unwrap().0 - 0.51).abs() < 1e-6);
+        m.volume = Some((0.01, false));
+        assert!(m.on_wheel(-120));
+        assert_eq!(m.volume.unwrap().0, 0.0);
     }
 
     #[test]

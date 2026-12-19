@@ -726,3 +726,5 @@ Start at the top and add below, or centred along the side	上から並べて下�
 Player doesn't report progress	プレーヤーが再生位置を報告していません
 Lyrics on closed island	閉じたアイランドに歌詞を表示
 Show the current line on the closed island while playing	再生中に現在の行を閉じたアイランドに表示します
+Always show clock in fullscreen	全画面でも時計を常に表示
+Keeps the clock pill visible even when a fullscreen app is open	全画面アプリ使用中も時計ピルを表示したままにします

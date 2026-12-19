@@ -726,3 +726,5 @@ Start at the top and add below, or centred along the side	Начинать св�
 Player doesn't report progress	Плеер не передаёт прогресс воспроизведения
 Lyrics on closed island	Текст песни на закрытом острове
 Show the current line on the closed island while playing	Показывать текущую строку на закрытом острове во время воспроизведения
+Always show clock in fullscreen	Всегда показывать часы в полноэкранном режиме
+Keeps the clock pill visible even when a fullscreen app is open	Оставляет капсулу часов видимой даже в полноэкранных приложениях

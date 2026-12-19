@@ -726,3 +726,5 @@ Start at the top and add below, or centred along the side	Oben beginnen und unte
 Player doesn't report progress	Player meldet keinen Fortschritt
 Lyrics on closed island	Songtexte auf geschlossener Insel
 Show the current line on the closed island while playing	Zeige die aktuelle Zeile bei geschlossenem Island während der Wiedergabe an
+Always show clock in fullscreen	Uhr im Vollbild immer anzeigen
+Keeps the clock pill visible even when a fullscreen app is open	Hält die Uhr-Kapsel auch bei geöffneten Vollbild-Apps sichtbar

@@ -727,3 +727,5 @@ Start at the top and add below, or centred along the side	להתחיל מלמע�
 Player doesn't report progress	הנגן אינו מדווח על התקדמות
 Lyrics on closed island	מילים באי הסגורה
 Show the current line on the closed island while playing	הצגת השורה הנוכחית באי הסגורה בזמן הניגון
+Always show clock in fullscreen	הצג שעון תמיד במסך מלא
+Keeps the clock pill visible even when a fullscreen app is open	שומר את גלולת השעון גלויה גם כשיישום במסך מלא פתוח
