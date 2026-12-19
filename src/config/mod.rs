@@ -159,6 +159,8 @@ pub struct IslandCfg {
     /// How long the pointer must rest on the closed island before it opens.
     pub hover_delay_ms: u32,
     pub hide_in_fullscreen: bool,
+    /// Keeps the clock pill visible even when a fullscreen app is open.
+    pub fullscreen_clock: bool,
     pub dodge: Dodge,
     pub idle: Idle,
     pub slim_w: f32,
@@ -208,6 +210,7 @@ impl Default for IslandCfg {
             key: Hotkey::default(),
             hover_delay_ms: 250,
             hide_in_fullscreen: true,
+            fullscreen_clock: false,
             dodge: Dodge::Slim,
             idle: Idle::Clock,
             slim_w: 120.0,
@@ -371,6 +374,8 @@ impl Default for PopupsCfg {
 pub struct MusicCfg {
     /// Synced lyrics from LRCLIB. The only network feature; off by default.
     pub lyrics: bool,
+    /// Show the current synced lyric line on the closed island while playing.
+    pub closed_lyrics: bool,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
     /// The player the island follows when several have music: its
@@ -390,6 +395,8 @@ pub struct MusicCfg {
 pub struct AiCfg {
     /// Built-in assistants left out, by their id (`crate::ai::Link::id`).
     pub hidden: Vec<String>,
+    /// Display order of tiles, by key (`Link::id` or `app:<target>`).
+    pub order: Vec<String>,
     /// Added ones, after the built-in ones.
     pub apps: Vec<AiApp>,
 }
@@ -595,6 +602,40 @@ pub enum BarShape {
     Island,
 }
 
+/// The tray icons and their "^" button move together.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StatusItem {
+    Tray,
+    Mic,
+    Network,
+    Sound,
+    Language,
+    Battery,
+    Quick,
+    Clock,
+}
+
+pub const DEFAULT_STATUS_ORDER: [StatusItem; 8] = [
+    StatusItem::Tray, StatusItem::Mic, StatusItem::Language, StatusItem::Network,
+    StatusItem::Sound, StatusItem::Quick, StatusItem::Battery, StatusItem::Clock,
+];
+
+/// Keep the first mention of each item, then fill in any left out.
+pub fn normalize_status_order(configured: &[StatusItem]) -> Vec<StatusItem> {
+    let mut order = Vec::with_capacity(DEFAULT_STATUS_ORDER.len());
+    for &item in configured.iter().chain(&DEFAULT_STATUS_ORDER) {
+        if !order.contains(&item) {
+            order.push(item);
+        }
+    }
+    order
+}
+
+pub fn resolved_status_order(configured: &[StatusItem]) -> [StatusItem; 8] {
+    normalize_status_order(configured).try_into().expect("each status item appears once")
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TaskbarCfg {
@@ -668,6 +709,8 @@ pub struct TaskbarCfg {
     pub windows_pins: Option<Vec<String>>,
     /// The tray icons on the dock in the order they were dragged into (#34).
     pub tray_order: Vec<String>,
+    /// Items after the divider, before the Show desktop strip (#70).
+    pub status_order: Vec<StatusItem>,
 }
 
 impl Default for TaskbarCfg {
@@ -708,6 +751,7 @@ impl Default for TaskbarCfg {
             pinned: None,
             windows_pins: None,
             tray_order: Vec::new(),
+            status_order: Vec::new(),
         }
     }
 }
@@ -1015,6 +1059,43 @@ mod tests {
     }
 
     #[test]
+    fn an_empty_status_order_keeps_the_usual_dock_order() {
+        for text in ["", "[taskbar]\nstatus_order = []"] {
+            let order = parse(text).unwrap().taskbar.status_order;
+            assert!(order.is_empty());
+            assert_eq!(resolved_status_order(&order), DEFAULT_STATUS_ORDER);
+        }
+    }
+
+    #[test]
+    fn the_dock_accepts_a_new_order_for_all_its_status_items() {
+        use StatusItem::*;
+        let t = parse("[taskbar]\nstatus_order = ['clock', 'sound', 'network', 'battery', 'mic', 'tray', 'quick', 'language']").unwrap().taskbar;
+        let order = [Clock, Sound, Network, Battery, Mic, Tray, Quick, Language];
+        assert_eq!(t.status_order, order);
+        assert_eq!(resolved_status_order(&t.status_order), order);
+    }
+
+    #[test]
+    fn a_repeated_status_item_keeps_its_first_place() {
+        use StatusItem::*;
+        let t = parse("[taskbar]\nstatus_order = ['sound', 'clock', 'sound', 'tray', 'clock']").unwrap().taskbar;
+        assert_eq!(normalize_status_order(&t.status_order), [Sound, Clock, Tray, Mic, Language, Network, Quick, Battery]);
+    }
+
+    #[test]
+    fn missing_status_items_follow_in_their_usual_order() {
+        use StatusItem::*;
+        let t = parse("[taskbar]\nstatus_order = ['battery', 'network']").unwrap().taskbar;
+        assert_eq!(normalize_status_order(&t.status_order), [Battery, Network, Tray, Mic, Language, Sound, Quick, Clock]);
+    }
+
+    #[test]
+    fn an_unknown_status_item_is_rejected() {
+        assert!(parse("[taskbar]\nstatus_order = ['clock', 'unknown']").is_err());
+    }
+
+    #[test]
     fn an_island_dock_gap_defaults_to_8_and_is_clamped() {
         let island = TaskbarCfg { shape: BarShape::Island, ..TaskbarCfg::default() };
         assert_eq!(island.gap_dip(), 8.0);
@@ -1279,5 +1360,11 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
         assert_eq!(parse("[island]\nclock_size = 135").unwrap().island.clock_scale(), 1.35);
         assert_eq!(parse("[island]\nclock_size = 50").unwrap().island.clock_scale(), 1.0);
         assert_eq!(parse("[island]\nclock_size = 250").unwrap().island.clock_scale(), 1.5);
+    }
+
+    #[test]
+    fn closed_lyrics_defaults_off_and_parses() {
+        assert!(!parse("").unwrap().music.closed_lyrics);
+        assert!(parse("[music]\nclosed_lyrics = true\n").unwrap().music.closed_lyrics);
     }
 }
