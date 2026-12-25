@@ -243,4 +243,15 @@ mod tests {
         let mut w = TabWheel::default();
         assert_eq!(w.turn(40) + w.turn(40), 0);
     }
+
+    #[test]
+    fn tab_dot_rect_centers_and_mirrors_for_rtl() {
+        let full = RectF { x: 0.0, y: 0.0, w: 400.0, h: 200.0 };
+        let first = tab_dot_rect(full, 5, 0);
+        let last = tab_dot_rect(full, 5, 4);
+        assert_eq!((first.w, first.h), (4.0, 4.0));
+        assert_eq!(first.y, last.y);
+        let mirrored = crate::ui::painter::mirror_x(first, full.w);
+        assert!((mirrored.x - last.x).abs() < 0.01);
+    }
 }

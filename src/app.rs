@@ -1529,13 +1529,14 @@ impl App {
 
     fn sync_tab_dot(&self, full: crate::layout::RectF, tabs: usize, active: usize, col: crate::config::Rgba, animate: bool) {
         if self.size != SizeClass::Expanded {
-            let _ = self.visual.set_tab_dot(None, 0.0, col, false);
+            let _ = self.visual.set_tab_dot(None, 0.0, 0.0, col, false);
             return;
         }
         let s = self.monitor.scale;
         let d = tab_dot_rect(full, tabs, active);
+        let d = if crate::i18n::rtl() { mirror_x(d, full.w) } else { d };
         let r = crate::layout::RectF { x: d.x * s, y: d.y * s, w: d.w * s, h: d.h * s };
-        let _ = self.visual.set_tab_dot(Some(r), 1.0 * s, col, animate);
+        let _ = self.visual.set_tab_dot(Some(r), 1.0 * s, 14.0 * s, col, animate);
     }
 
     /// Moves the pressed tab to the place under the pointer.
