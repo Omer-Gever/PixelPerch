@@ -215,6 +215,7 @@ pub struct App {
     /// The wheel over the tabs (or sideways) going from tab to tab.
     tab_wheel: TabWheel,
     tab_slide: TabSlide,
+    animate_tab_dot: bool,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -555,6 +556,7 @@ impl App {
             press: None,
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
+            animate_tab_dot: false,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -1183,7 +1185,8 @@ impl App {
         }
         let seen = crate::ui::scroll::take();
         self.hits = hits;
-        self.sync_tab_dot(full, order.len(), active, theme.text, false);
+        let animate = std::mem::take(&mut self.animate_tab_dot);
+        self.sync_tab_dot(full, order.len(), active, theme.text, animate);
         self.hover.set_shapes(shapes);
         // What is under a pointer that stands still may have changed.
         self.apply_hover();
@@ -1520,12 +1523,8 @@ impl App {
         }
         self.active = idx;
         self.with_active(|p, ctx| p.on_open(ctx));
+        self.animate_tab_dot = !matches!(self.tab_drag, Some((_, _, true))) && crate::ui::hover::animations_on();
         self.redraw();
-        let (cw, ch) = island_size_dip(&self.cfg.current.island, self.size);
-        let full = crate::layout::RectF { x: 0.0, y: 0.0, w: cw, h: ch };
-        let fg = self.cfg.current.active_theme().text;
-        let animate = !matches!(self.tab_drag, Some((_, _, true))) && crate::ui::hover::animations_on();
-        self.sync_tab_dot(full, self.panels.len(), self.active, fg, animate);
     }
 
     fn sync_tab_dot(&self, full: crate::layout::RectF, tabs: usize, active: usize, col: crate::config::Rgba, animate: bool) {
