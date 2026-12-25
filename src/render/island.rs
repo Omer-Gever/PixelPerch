@@ -51,6 +51,10 @@ pub struct IslandVisual {
     /// The thin scrollbar over a scrolling tab.
     bar: SpriteVisual,
     bar_geo: CompositionRoundedRectangleGeometry,
+    /// The active tab's dot, animated by the compositor so switching tabs
+    /// never redraws the panel each frame.
+    tab_dot: SpriteVisual,
+    tab_dot_geo: CompositionRoundedRectangleGeometry,
     /// Whether the island is drawn (see `set_seen`).
     seen: bool,
     surface: CompositionDrawingSurface,
@@ -199,6 +203,14 @@ impl IslandVisual {
         bars.SetIsVisible(false)?;
         // In the content's frame, so they don't slide with the island either.
         content.Children()?.InsertAtTop(&bars)?;
+        let tab_dot = c.CreateSpriteVisual()?;
+        tab_dot.SetIsVisible(false)?;
+        let tab_dot_geo = c.CreateRoundedRectangleGeometry()?;
+        tab_dot.SetClip(&c.CreateGeometricClipWithGeometry(&tab_dot_geo)?)?;
+        let follow_dot = c.CreateExpressionAnimationWithExpression(&HSTRING::from("dot.Size"))?;
+        follow_dot.SetReferenceParameter(&HSTRING::from("dot"), &tab_dot)?;
+        tab_dot_geo.StartAnimation(&HSTRING::from("Size"), &follow_dot)?;
+        content.Children()?.InsertAtTop(&tab_dot)?;
         // The scrollbar lies over the content, in the content's frame.
         let bar_layer = c.CreateContainerVisual()?;
         let bar = c.CreateSpriteVisual()?;
@@ -243,6 +255,8 @@ impl IslandVisual {
             hl_on: false,
             bar,
             bar_geo,
+            tab_dot,
+            tab_dot_geo,
             seen: true,
             surface,
             bars,
@@ -410,6 +424,32 @@ impl IslandVisual {
     /// animation switch is off) it also appears and goes at once.
     pub fn set_hover(&mut self, r: Option<crate::layout::RectF>, radius: f32, col: Rgba, animate: bool) -> Result<()> {
         self.highlight_fading(r, radius, col, false, if animate { HIGHLIGHT_FADE_MS } else { 1 })
+    }
+
+    /// Moves the active-tab indicator dot to `r` (physical px, from the
+    /// content's corner), or hides it. With `animate`, the compositor slides
+    /// it over 180 ms with a smooth ease so the panel itself isn't redrawn.
+    pub fn set_tab_dot(&self, r: Option<crate::layout::RectF>, radius: f32, col: Rgba, animate: bool) -> Result<()> {
+        let Some(r) = r else {
+            return self.tab_dot.SetIsVisible(false);
+        };
+        let c = &self.dev_compositor;
+        let off = Vector3 { x: r.x, y: r.y, z: 0.0 };
+        let size = Vector2 { x: r.w, y: r.h };
+        self.tab_dot.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
+        self.tab_dot_geo.SetCornerRadius(Vector2 { x: radius, y: radius })?;
+        self.tab_dot.SetSize(size)?;
+        self.tab_dot.SetIsVisible(true)?;
+        if animate {
+            let a = c.CreateVector3KeyFrameAnimation()?;
+            let ease = c.CreateCubicBezierEasingFunction(Vector2 { x: 0.25, y: 0.1 }, Vector2 { x: 0.25, y: 1.0 })?;
+            a.InsertKeyFrameWithEasingFunction(1.0, off, &ease)?;
+            a.SetDuration(TimeSpan { duration: (180.0 * self.pace) as i64 * 10_000 })?;
+            self.tab_dot.StartAnimation(&HSTRING::from("Offset"), &a)
+        } else {
+            self.tab_dot.SetOffset(off)?;
+            self.tab_dot.StartAnimation(&HSTRING::from("Offset"), &at_once3(c, off)?)
+        }
     }
 
     /// Puts the scrollbar's thumb at `r` (physical px, from the content's
