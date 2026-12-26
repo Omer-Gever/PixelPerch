@@ -47,7 +47,7 @@ use crate::taskbar::{self, clock};
 use crate::tools::{self, News, capture, picker::{self, Picked, Picker}};
 use crate::ui::hit::{Action, HitRegion, drag_action, drag_out, hit_test};
 use crate::ui::painter::{Align, Painter, TextCache, TextStyle, draw_on};
-use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab};
+use crate::ui::tabs::{TAB_ROW_HEIGHT, TabSlide, TabWheel, draw_tabs, draw_update, step_tab, tab_dot_rect};
 use crate::ui::touch::{self, Lift, TouchDrag};
 use crate::update::{self, Finished, Status};
 use crate::window::tray::{Tray, TrayCommand};
@@ -216,6 +216,7 @@ pub struct App {
     /// The wheel over the tabs (or sideways) going from tab to tab.
     tab_wheel: TabWheel,
     tab_slide: TabSlide,
+    animate_tab_dot: bool,
     /// A finger on the open island, from touch-down to lift.
     touch: Option<TouchDrag>,
     /// The active panel follows the pointer until the button is up.
@@ -562,6 +563,7 @@ impl App {
             press: None,
             tab_wheel: TabWheel::default(),
             tab_slide: TabSlide::default(),
+            animate_tab_dot: false,
             touch: None,
             pressed_in: false,
             half_char: None,
@@ -1209,6 +1211,8 @@ impl App {
         }
         let seen = crate::ui::scroll::take();
         self.hits = hits;
+        let animate = std::mem::take(&mut self.animate_tab_dot);
+        self.sync_tab_dot(full, order.len(), active, theme.text, animate);
         self.hover.set_shapes(shapes);
         // What is under a pointer that stands still may have changed.
         self.apply_hover();
@@ -1346,8 +1350,7 @@ impl App {
     /// Use the panel rate again as soon as the tab marker settles.
     fn update_tick(&self) {
         let want = if self.size == SizeClass::Expanded {
-            let panel = self.panels[self.active].tick_ms();
-            if self.tab_slide.running() { Some(panel.unwrap_or(16).min(16)) } else { panel }
+            self.panels[self.active].tick_ms()
         } else {
             None
         };
@@ -1547,7 +1550,20 @@ impl App {
         }
         self.active = idx;
         self.with_active(|p, ctx| p.on_open(ctx));
+        self.animate_tab_dot = !matches!(self.tab_drag, Some((_, _, true))) && crate::ui::hover::animations_on();
         self.redraw();
+    }
+
+    fn sync_tab_dot(&self, full: crate::layout::RectF, tabs: usize, active: usize, col: crate::config::Rgba, animate: bool) {
+        if self.size != SizeClass::Expanded {
+            let _ = self.visual.set_tab_dot(None, 0.0, 0.0, col, false);
+            return;
+        }
+        let s = self.monitor.scale;
+        let d = tab_dot_rect(full, tabs, active);
+        let d = if crate::i18n::rtl() { mirror_x(d, full.w) } else { d };
+        let r = crate::layout::RectF { x: d.x * s, y: d.y * s, w: d.w * s, h: d.h * s };
+        let _ = self.visual.set_tab_dot(Some(r), 1.0 * s, 14.0 * s, col, animate);
     }
 
     /// Moves the pressed tab to the place under the pointer.

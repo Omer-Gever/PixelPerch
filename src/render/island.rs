@@ -51,6 +51,10 @@ pub struct IslandVisual {
     /// The thin scrollbar over a scrolling tab.
     bar: SpriteVisual,
     bar_geo: CompositionRoundedRectangleGeometry,
+    /// The active tab's dot, animated by the compositor so switching tabs
+    /// never redraws the panel each frame.
+    tab_dot: SpriteVisual,
+    tab_dot_geo: CompositionRoundedRectangleGeometry,
     /// Whether the island is drawn (see `set_seen`).
     seen: bool,
     surface: CompositionDrawingSurface,
@@ -199,6 +203,15 @@ impl IslandVisual {
         bars.SetIsVisible(false)?;
         // In the content's frame, so they don't slide with the island either.
         content.Children()?.InsertAtTop(&bars)?;
+        let tab_dot = c.CreateSpriteVisual()?;
+        tab_dot.SetIsVisible(false)?;
+        tab_dot.SetAnchorPoint(Vector2 { x: 0.5, y: 0.0 })?;
+        let tab_dot_geo = c.CreateRoundedRectangleGeometry()?;
+        tab_dot.SetClip(&c.CreateGeometricClipWithGeometry(&tab_dot_geo)?)?;
+        let follow_dot = c.CreateExpressionAnimationWithExpression(&HSTRING::from("dot.Size"))?;
+        follow_dot.SetReferenceParameter(&HSTRING::from("dot"), &tab_dot)?;
+        tab_dot_geo.StartAnimation(&HSTRING::from("Size"), &follow_dot)?;
+        content.Children()?.InsertAtTop(&tab_dot)?;
         // The scrollbar lies over the content, in the content's frame.
         let bar_layer = c.CreateContainerVisual()?;
         let bar = c.CreateSpriteVisual()?;
@@ -243,6 +256,8 @@ impl IslandVisual {
             hl_on: false,
             bar,
             bar_geo,
+            tab_dot,
+            tab_dot_geo,
             seen: true,
             surface,
             bars,
@@ -410,6 +425,50 @@ impl IslandVisual {
     /// animation switch is off) it also appears and goes at once.
     pub fn set_hover(&mut self, r: Option<crate::layout::RectF>, radius: f32, col: Rgba, animate: bool) -> Result<()> {
         self.highlight_fading(r, radius, col, false, if animate { HIGHLIGHT_FADE_MS } else { 1 })
+    }
+
+    /// Moves the active-tab indicator dot to `r` (physical px, from the
+    /// content's corner), or hides it. With `animate`, the compositor slides
+    /// it over 180 ms and stretches it to `stretch_w` mid-flight without `0.0`
+    /// keyframes, so rapid wheel turns continue from where the dot already is.
+    pub fn set_tab_dot(&self, r: Option<crate::layout::RectF>, radius: f32, stretch_w: f32, col: Rgba, animate: bool) -> Result<()> {
+        let Some(r) = r else {
+            return self.tab_dot.SetIsVisible(false);
+        };
+        let c = &self.dev_compositor;
+        let off = Vector3 { x: r.x + r.w / 2.0, y: r.y, z: 0.0 };
+        let size = Vector2 { x: r.w, y: r.h };
+        let rest_r = Vector2 { x: radius, y: radius };
+        self.tab_dot.SetBrush(&c.CreateColorBrushWithColor(color(col))?)?;
+        self.tab_dot.SetIsVisible(true)?;
+        if animate {
+            let dur = TimeSpan { duration: (180.0 * self.pace) as i64 * 10_000 };
+            let ease = c.CreateCubicBezierEasingFunction(Vector2 { x: 0.25, y: 0.1 }, Vector2 { x: 0.25, y: 1.0 })?;
+            let slide = c.CreateVector3KeyFrameAnimation()?;
+            slide.InsertKeyFrameWithEasingFunction(1.0, off, &ease)?;
+            slide.SetDuration(dur)?;
+            self.tab_dot.StartAnimation(&HSTRING::from("Offset"), &slide)?;
+
+            let stretch = c.CreateVector2KeyFrameAnimation()?;
+            stretch.InsertKeyFrameWithEasingFunction(0.5, Vector2 { x: stretch_w, y: r.h }, &ease)?;
+            stretch.InsertKeyFrameWithEasingFunction(1.0, size, &ease)?;
+            stretch.SetDuration(dur)?;
+            self.tab_dot.StartAnimation(&HSTRING::from("Size"), &stretch)?;
+
+            let pill_r = Vector2 { x: r.h / 2.0, y: r.h / 2.0 };
+            let corner = c.CreateVector2KeyFrameAnimation()?;
+            corner.InsertKeyFrameWithEasingFunction(0.5, pill_r, &ease)?;
+            corner.InsertKeyFrameWithEasingFunction(1.0, rest_r, &ease)?;
+            corner.SetDuration(dur)?;
+            self.tab_dot_geo.StartAnimation(&HSTRING::from("CornerRadius"), &corner)
+        } else {
+            self.tab_dot.SetOffset(off)?;
+            self.tab_dot.SetSize(size)?;
+            self.tab_dot_geo.SetCornerRadius(rest_r)?;
+            self.tab_dot.StartAnimation(&HSTRING::from("Offset"), &at_once3(c, off)?)?;
+            self.tab_dot.StartAnimation(&HSTRING::from("Size"), &at_once2(c, size)?)?;
+            self.tab_dot_geo.StartAnimation(&HSTRING::from("CornerRadius"), &at_once2(c, rest_r)?)
+        }
     }
 
     /// Puts the scrollbar's thumb at `r` (physical px, from the content's
