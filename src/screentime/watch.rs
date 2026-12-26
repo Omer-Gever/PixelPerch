@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -37,13 +37,21 @@ const SAVE_MS: u64 = 60_000;
 /// still have to put the clock right after a start.
 const SETTLED_MS: u64 = 10 * 60_000;
 const DAY_MS: u64 = 24 * 60 * 60_000;
+/// The older days are tried again after so long when they can't be read.
+const AGAIN: Duration = Duration::from_secs(2);
 /// Icons read within so long come together: each time, the tab is drawn anew.
 const TOGETHER: Duration = Duration::from_millis(250);
 /// Read at this size and drawn smaller.
 const ICON_PX: i32 = 64;
 
 /// Days that are kept, with today (`[screentime] keep`).
-static KEEP: AtomicI64 = AtomicI64::new(KeepTime::TwoYears.days());
+static KEEP: AtomicI64 = AtomicI64::new(KeepTime::TwoWeeks.days());
+
+/// Files of older days that are to be gone but could not be deleted yet. It is
+/// held while such a file is written or deleted, and is everyone's: a counter
+/// that was switched off may still be sorting when the next one is cleared.
+/// Taken before a `State`, never after.
+static LEFTOVER: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
 /// Taken up at the next start or when the next day begins: whoever only tries
 /// the choices in Settings loses nothing.
@@ -77,8 +85,6 @@ struct State {
     older_from: Option<i64>,
     /// How often everything was cleared: what was read before doesn't count.
     cleared: u32,
-    /// Cleared, but the file of the older days could not be deleted yet.
-    leftover: bool,
     off: bool,
     dirty: bool,
     saved_at: u64,
@@ -90,8 +96,8 @@ pub struct Counter {
     file: PathBuf,
 }
 
-fn locked(state: &Mutex<State>) -> MutexGuard<'_, State> {
-    state.lock().unwrap_or_else(PoisonError::into_inner)
+fn locked<T>(of: &Mutex<T>) -> MutexGuard<'_, T> {
+    of.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 fn save(s: &mut State, file: &Path) {
@@ -134,17 +140,34 @@ fn delete(file: &Path) -> bool {
     }
 }
 
-/// Tries again what clearing could not delete.
-fn delete_leftover(s: &mut State, file: &Path) {
-    if s.leftover {
-        s.leftover = !delete(&older_file(file));
+/// Deletes a file of older days, with what a write that failed left beside it,
+/// or has it tried again until both are gone.
+fn delete_older(leftover: &mut BTreeSet<PathBuf>, older: &Path) {
+    if delete(older) & delete(&older.with_extension("json.tmp")) {
+        leftover.remove(older);
+    } else {
+        leftover.insert(older.into());
     }
+}
+
+/// Tries again what could not be deleted. Whether nothing of it is left.
+fn delete_leftover(older: &Path) -> bool {
+    let mut leftover = locked(&LEFTOVER);
+    if leftover.contains(older) {
+        delete_older(&mut leftover, older);
+    }
+    !leftover.contains(older)
+}
+
+/// The older days to show: none when they only could not be deleted yet.
+fn read_days(older: &Path) -> io::Result<Log> {
+    if locked(&LEFTOVER).contains(older) { Ok(Log::default()) } else { load_older(older) }
 }
 
 /// Finds the first of the older days, for the tab's arrows.
 fn look_back(state: &Mutex<State>, file: &Path, today: i64) -> io::Result<()> {
     let cleared = locked(state).cleared;
-    let first = load_older(&older_file(file))?.first(today, keep());
+    let first = read_days(&older_file(file))?.first(today, keep());
     let mut s = locked(state);
     if s.cleared == cleared {
         s.older_from = first;
@@ -158,17 +181,24 @@ fn look_back(state: &Mutex<State>, file: &Path, today: i64) -> io::Result<()> {
 /// wrong date had put there come back.
 fn sort_out(state: &Mutex<State>, file: &Path, today: i64, keep: i64) -> io::Result<()> {
     let to = older_file(file);
-    let cleared = {
-        let mut s = locked(state);
-        delete_leftover(&mut s, file);
-        if s.leftover {
-            return Ok(());
-        }
-        s.cleared
-    };
-    let mut older = load_older(&to)?;
+    let cleared = locked(state).cleared;
+    if !delete_leftover(&to) {
+        return Ok(());
+    }
+    let older = load_older(&to)?;
+    put_away(state, &to, older, cleared, today, keep)
+}
+
+/// Writes what `sort_out` has read, with the days that join it, unless it was
+/// `cleared` or switched off since: then nobody wants it any more.
+fn put_away(state: &Mutex<State>, to: &Path, mut older: Log, cleared: u32, today: i64, keep: i64) -> io::Result<()> {
+    // Held to the end: whoever clears meanwhile waits, and deletes it then.
+    let mut leftover = locked(&LEFTOVER);
     let (mut going, moved, mut all) = {
         let s = locked(state);
+        if s.off || s.cleared != cleared || leftover.contains(to) {
+            return Ok(());
+        }
         let going = too_old(&s.log.numbers(), today, RECENT, 2 * RECENT as usize);
         let moved = s.log.part(&going);
         (going, moved, s.log.numbers())
@@ -180,17 +210,12 @@ fn sort_out(state: &Mutex<State>, file: &Path, today: i64, keep: i64) -> io::Res
     older.remove(&gone);
     let left = older.numbers();
     if left.is_empty() {
-        delete(&to);
+        delete_older(&mut leftover, to);
     } else if !going.is_empty() || left != had {
-        kept::save(&to, &older)?;
+        kept::save(to, &older)?;
     }
     let back = older.part(&left.range(today - RECENT + 1..=today).copied().collect());
     let mut s = locked(state);
-    if s.cleared != cleared {
-        // Cleared meanwhile: what was written is no more.
-        s.leftover = !delete(&to);
-        return Ok(());
-    }
     // The last days too: with few of them, some are older than wanted.
     going.extend(gone);
     if !going.is_disjoint(&s.log.numbers()) {
@@ -221,28 +246,33 @@ impl Counter {
         (s.log.clone(), first.map(|d| d.max(today - keep() + 1)))
     }
 
-    /// Reads the older days on a thread of its own; they come as an event.
-    pub fn read_older(&self, tx: EventSender) {
-        let file = older_file(&self.file);
-        let cleared = locked(&self.state).leftover;
+    /// Reads the older days on a thread of its own; they come as an event with
+    /// the number this returns. An answer to an earlier question has another
+    /// one: it may be from before everything was cleared.
+    pub fn read_older(&self, tx: EventSender) -> u64 {
+        static ASKED: AtomicU64 = AtomicU64::new(0);
+        let number = ASKED.fetch_add(1, Ordering::Relaxed);
+        let older = older_file(&self.file);
         net::spawn("older-screen-time", move || {
-            let read = if cleared { Ok(Log::default()) } else { load_older(&file) };
-            let older = read.unwrap_or_else(|e| {
+            let read = read_days(&older).map(Arc::new);
+            if let Err(e) = &read {
                 log::debug(&format!("reading older screen time failed: {e}"));
-                Log::default()
-            });
-            tx.send(AppEvent::ScreenTime(News::Older(Arc::new(older))));
+                // The tab asks again as soon as it hears of it.
+                std::thread::sleep(AGAIN);
+            }
+            tx.send(AppEvent::ScreenTime(News::Older(number, read.ok())));
         });
+        number
     }
 
     pub fn clear(&self) {
+        let mut leftover = locked(&LEFTOVER);
         let mut s = locked(&self.state);
         s.log = Log::default();
         s.older_from = None;
         s.cleared += 1;
         s.dirty = true;
-        s.leftover = true;
-        delete_leftover(&mut s, &self.file);
+        delete_older(&mut leftover, &older_file(&self.file));
         save(&mut s, &self.file);
     }
 }
@@ -275,10 +305,12 @@ pub fn read_icons(apps: Vec<(String, String)>, tx: EventSender) {
 
 impl Drop for Counter {
     fn drop(&mut self) {
-        let mut s = locked(&self.state);
-        s.off = true;
-        delete_leftover(&mut s, &self.file);
-        save(&mut s, &self.file);
+        {
+            let mut s = locked(&self.state);
+            s.off = true;
+            save(&mut s, &self.file);
+        }
+        delete_leftover(&older_file(&self.file));
     }
 }
 
@@ -298,10 +330,11 @@ fn run(state: &Mutex<State>, file: &Path) {
     let start = (date, last);
     // As chosen when the day began: a choice made since then can be undone.
     let mut keeping = keep();
-    if let Err(e) = look_back(state, file, date) {
-        log::debug(&format!("reading older screen time failed: {e}"));
-    }
+    let mut looked = false;
     loop {
+        if !looked {
+            looked = look_back(state, file, date).inspect_err(|e| log::debug(&format!("reading older screen time failed: {e}"))).is_ok();
+        }
         std::thread::sleep(EVERY);
         let now = unsafe { GetTickCount64() };
         let ms = now - std::mem::replace(&mut last, now);
@@ -326,11 +359,11 @@ fn run(state: &Mutex<State>, file: &Path) {
                 log::debug(&format!("putting older screen time away failed: {e}"));
             }
         }
+        delete_leftover(&older_file(file));
         let mut s = locked(state);
         if s.off {
             return;
         }
-        delete_leftover(&mut s, file);
         if s.cleared != cleared {
             // What still runs would be back at once.
             cleared = s.cleared;
@@ -567,10 +600,13 @@ mod tests {
         let file = kept::test_file("cleared");
         let older = older_file(&file);
         kept::save(&older, &state_of(1..=5).into_inner().unwrap().log).unwrap();
+        // As a write leaves it that could not be finished.
+        let unfinished = older.with_extension("json.tmp");
+        std::fs::copy(&older, &unfinished).unwrap();
         let state = Arc::new(state_of(100..=120));
         let c = Counter { state, file: file.clone() };
         c.clear();
-        assert!(!older.exists());
+        assert!(!older.exists() && !unfinished.exists());
         assert_eq!(c.log(120), (Log::default(), None));
         drop(c);
         std::fs::remove_file(file).unwrap();
@@ -585,12 +621,70 @@ mod tests {
         let state = Arc::new(state_of(100..=120));
         let c = Counter { state: state.clone(), file: file.clone() };
         c.clear();
-        assert!(locked(&state).leftover);
+        assert!(locked(&LEFTOVER).contains(&older));
         assert!(sort_out(&state, &file, 120, 731).is_ok());
         assert!(locked(&state).older_from.is_none());
-        std::fs::remove_dir(&older).unwrap();
         drop(c);
-        assert!(!locked(&state).leftover);
+        // Switched on again before it could be deleted: still not shown.
+        let next = state_of(100..=120);
+        look_back(&next, &file, 120).unwrap();
+        assert!(locked(&next).older_from.is_none());
+        assert_eq!(read_days(&older).unwrap(), Log::default());
+        std::fs::remove_dir(&older).unwrap();
+        assert!(delete_leftover(&older) && !locked(&LEFTOVER).contains(&older));
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn a_sort_that_still_runs_brings_nothing_back() {
+        let file = kept::test_file("late");
+        let older = older_file(&file);
+        let put = |state: &Mutex<State>, read: Log, cleared| put_away(state, &older, read, cleared, 120, 731).unwrap();
+        let before = || state_of(1..=5).into_inner().unwrap().log;
+        kept::save(&older, &before()).unwrap();
+
+        // Cleared after it had read the older days.
+        let state = Arc::new(state_of(100..=120));
+        let c = Counter { state: state.clone(), file: file.clone() };
+        c.clear();
+        put(&state, before(), 0);
+        assert!(!older.exists() && locked(&state).older_from.is_none());
+
+        // Switched off meanwhile, on again, and cleared there.
+        locked(&state).log = state_of(100..=120).into_inner().unwrap().log;
+        kept::save(&older, &before()).unwrap();
+        drop(c);
+        let next = Counter { state: Arc::new(state_of(100..=120)), file: file.clone() };
+        next.clear();
+        put(&state, before(), 1);
+        assert!(!older.exists());
+
+        // What counts now is still put away.
+        locked(&next.state).log = state_of(100..=120).into_inner().unwrap().log;
+        put(&next.state, Log::default(), 1);
+        assert_eq!(kept::load::<Log>(&older).numbers(), (100..=106).collect());
+        next.clear();
+        assert!(!older.exists());
+        drop(next);
+        std::fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn clearing_waits_for_what_is_being_written() {
+        let file = kept::test_file("waits");
+        let older = older_file(&file);
+        let c = Counter { state: Arc::new(state_of(100..=120)), file: file.clone() };
+        std::thread::scope(|on| {
+            // As in `put_away`: held from the look at the state to the end.
+            let writing = locked(&LEFTOVER);
+            let clearing = on.spawn(|| c.clear());
+            std::thread::sleep(Duration::from_millis(50));
+            assert!(!clearing.is_finished());
+            kept::save(&older, &state_of(1..=5).into_inner().unwrap().log).unwrap();
+            drop(writing);
+        });
+        assert!(!older.exists());
+        drop(c);
         std::fs::remove_file(file).unwrap();
     }
 
@@ -630,11 +724,13 @@ mod tests {
 
     #[test]
     fn the_first_day_is_never_before_what_is_kept() {
-        let state = state_of(100..=120);
-        locked(&state).older_from = Some(20);
+        let state = state_of(118..=120);
+        let kept = 120 - keep() + 1;
+        locked(&state).older_from = Some(kept + 1);
         let c = Counter { state: Arc::new(state), file: kept::test_file("first") };
-        assert_eq!(c.log(120).1, Some(20));
-        assert_eq!(c.log(900).1, Some(900 - keep() + 1));
+        assert_eq!(c.log(120).1, Some(kept + 1));
+        locked(&c.state).older_from = Some(20);
+        assert_eq!(c.log(120).1, Some(kept));
     }
 
     /// Live check (run with --ignored): the calls work here. Names nothing.

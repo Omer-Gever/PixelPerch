@@ -30,7 +30,9 @@ const MINUTE: u64 = 60_000;
 /// What the tab's threads have read.
 #[derive(Debug)]
 pub enum News {
-    Older(Arc<Log>),
+    /// The older days, for whoever asked with this number. None: they are
+    /// there, but can't be read just now.
+    Older(u64, Option<Arc<Log>>),
     Icons(Vec<Icon>),
 }
 

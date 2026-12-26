@@ -370,15 +370,18 @@ it.
 - **Screen time** knows apps by name and minutes only: no titles, no addresses.
   Background time counts only apps that were in front in the last two weeks (most
   of what runs is no app), never Windows' own, and only while someone is there.
-  It is kept for `[screentime] keep` (2 years at first) in two files, so that a
-  long history costs nothing: `screentime.json` has the last 14 days and is written
-  every minute; `screentime-older.json` has the rest. It is written at most once a
-  day (`sort_out` in `watch.rs`), read then, at the start and when the tab shows
-  those days, and not held in memory. It is always written before the other one, so a
-  day can be in both, never in none. The clock may be wrong: days are sorted only
-  after ten minutes on the same date, not once it was moved while the app runs
-  (`fits` in `watch.rs`), and go by age only when three were counted in the four
-  weeks up to it (`too_old` in `mod.rs`).
+  It is kept for `[screentime] keep` (2 weeks unless someone chooses longer) in two
+  files, so that a long history costs nothing: `screentime.json` has the last 14
+  days and is written every minute; `screentime-older.json` has the rest. It is
+  written at most once a day (`sort_out` in `watch.rs`), read then, at the start and
+  when the tab shows those days, and not held in memory. It is always written before
+  the other one, so a day can be in both, never in none. The clock may be wrong:
+  days are sorted only after ten minutes on the same date, not once it was moved
+  while the app runs (`fits` in `watch.rs`), and go by age only when three were
+  counted in the four weeks up to it (`too_old` in `mod.rs`). What was cleared must
+  stay cleared: a sort may still run when its tab was switched off and on, so the
+  older file is only written and deleted while `LEFTOVER` (`watch.rs`) is held, and
+  not written by a counter that is off or was cleared since it read.
 - **Updates are never silent** and always signed.
 - **Files are never overwritten** by the converter, and originals only read.
   Office is used in its own hidden process with macros off; an Office the user

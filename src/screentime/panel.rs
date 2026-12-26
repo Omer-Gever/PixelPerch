@@ -2,12 +2,13 @@
 //! what is picked there at the right.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use windows::Win32::Graphics::Direct2D::ID2D1Bitmap1;
 
 use super::span::{Scale, Span, change, count, month_days};
 use super::watch::{Counter, read_icons};
-use super::{DAYS, History, Icon, MINUTE, News, Used, short_time_text, time_text};
+use super::{DAYS, History, Icon, Log, MINUTE, News, Used, short_time_text, time_text};
 use crate::calendar::dates::{Day, Month, week_start};
 use crate::calendar::panel::on_accent;
 use crate::clipboard::panel::{clear_confirmed, tick_ms};
@@ -75,9 +76,9 @@ pub struct TimePanel {
     history: History,
     /// The first day kept.
     first: Option<i64>,
-    /// The older days were asked for, and have come. They are let go of when
-    /// the tab closes.
-    asked: bool,
+    /// The older days were asked for (with this number), and have come. They
+    /// are let go of when the tab closes.
+    asked: Option<u64>,
     came: bool,
     span: Span,
     /// The day it was drawn last: it may be open at midnight.
@@ -148,7 +149,7 @@ impl TimePanel {
             counter: None,
             history: History::default(),
             first: None,
-            asked: false,
+            asked: None,
             came: false,
             span: Span::today(today),
             today,
@@ -175,11 +176,10 @@ impl TimePanel {
     fn read(&mut self, ctx: &Ctx) {
         self.see();
         if let Some(c) = &self.counter
-            && !self.asked
+            && self.asked.is_none()
             && self.span.needs_older(self.today)
         {
-            self.asked = true;
-            c.read_older(ctx.tx.clone());
+            self.asked = Some(c.read_older(ctx.tx.clone()));
         }
         let mut bare = Vec::new();
         for Used { name, .. } in self.history.apps(self.span.days(self.today)).into_iter().take(MOST) {
@@ -198,7 +198,24 @@ impl TimePanel {
 
     fn let_go(&mut self) {
         self.history = History::default();
-        (self.asked, self.came) = (false, false);
+        (self.asked, self.came) = (None, false);
+    }
+
+    /// Takes the older days. Whether they are those asked for last: after the
+    /// tab was closed or cleared, what was read before is too late.
+    fn take(&mut self, number: u64, older: Option<Arc<Log>>) -> bool {
+        if self.asked != Some(number) {
+            return false;
+        }
+        match older {
+            Some(older) => {
+                self.history.read(older);
+                self.came = true;
+            }
+            // Not to be read just now: they are asked for again.
+            None => self.asked = None,
+        }
+        true
     }
 
     fn draw_pills(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -243,6 +260,10 @@ impl TimePanel {
         };
         hits.push(HitRegion { rect: bin, action: Action::Time(TimeAction::Clear), drag: false });
         let total = self.history.total(self.span.days(self.today));
+        // Still being read: not "0 min".
+        if total == 0 && self.asked.is_some() && !self.came {
+            return;
+        }
         let (words, room) = (short_time_text(total), bin.x - r.x - 4.0);
         let st = TextStyle { size: 24.0, weight: 600, color: theme.text, ..TextStyle::default() };
         // Smaller while the bin asks: it takes some of the room.
@@ -411,7 +432,7 @@ impl TimePanel {
         let apps = self.history.apps(self.span.days(self.today));
         let Some(most) = apps.first().map(|a| a.front.max(1) as f32) else {
             // Still being read: it is there in a moment.
-            if self.asked && !self.came {
+            if self.asked.is_some() && !self.came {
                 return;
             }
             let mid = r.y + r.h / 2.0;
@@ -520,11 +541,10 @@ impl Panel for TimePanel {
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
         let AppEvent::ScreenTime(news) = e else { return false };
         match news {
-            // After the tab was closed or cleared they are too late.
-            News::Older(_) if !self.asked => return false,
-            News::Older(older) => {
-                self.history.read(older.clone());
-                self.came = true;
+            News::Older(number, older) => {
+                if !self.take(*number, older.clone()) {
+                    return false;
+                }
                 self.read(ctx);
             }
             News::Icons(icons) => {
@@ -557,9 +577,8 @@ impl Panel for TimePanel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
-    use crate::screentime::{App, Log};
+    use crate::screentime::App;
     use crate::ui::painter::shot;
 
     #[test]
@@ -604,6 +623,27 @@ mod tests {
         assert_eq!(t.change(), None);
     }
 
+    #[test]
+    fn older_days_read_before_clearing_come_too_late() {
+        let mut t = TimePanel::bare();
+        let day = t.today - 100;
+        let mut log = Log::default();
+        log.add(day, &App { name: "a".into(), exe: String::new() }, 50);
+        let older = || Some(Arc::new(log.clone()));
+        t.asked = Some(1);
+        t.let_go();
+        assert!(!t.take(1, older()));
+        // Asked again since: only that answer counts.
+        t.asked = Some(2);
+        assert!(!t.take(1, older()) && !t.came);
+        assert_eq!(t.history.total(day..=day), 0);
+        // One that couldn't be read is asked for anew, and isn't "nothing".
+        assert!(t.take(2, None) && t.asked.is_none() && !t.came);
+        t.asked = Some(3);
+        assert!(t.take(3, older()) && t.came);
+        assert_eq!(t.history.total(day..=day), 50);
+    }
+
     /// A year and more of made-up days.
     fn filled(p: &mut Painter) -> TimePanel {
         let mut t = TimePanel::bare();
@@ -634,7 +674,7 @@ mod tests {
         }
         t.history.older = Arc::new(older);
         t.first = Some(today - 699);
-        (t.asked, t.came) = (true, true);
+        (t.asked, t.came) = (Some(0), true);
         for (name, glyph, c, _) in apps {
             let icon = shot::app_icon(p, 40, glyph, c);
             t.icons.insert(name.into(), Some(icon));

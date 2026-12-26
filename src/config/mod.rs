@@ -845,9 +845,11 @@ impl TempUnit {
     }
 }
 
-/// How long screen time is kept.
+/// How long screen time is kept. Longer than two weeks only for those who
+/// chose it: the tab is on from the start.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
 pub enum KeepTime {
+    #[default]
     #[serde(rename = "2 weeks")]
     TwoWeeks,
     #[serde(rename = "3 months")]
@@ -855,7 +857,6 @@ pub enum KeepTime {
     #[serde(rename = "1 year")]
     OneYear,
     /// This year and all of the one before it.
-    #[default]
     #[serde(rename = "2 years")]
     TwoYears,
 }
@@ -1216,8 +1217,9 @@ mod tests {
     }
 
     #[test]
-    fn screen_time_is_kept_for_two_years_until_chosen() {
-        assert_eq!(parse("").unwrap().screentime.keep, KeepTime::TwoYears);
+    fn screen_time_is_kept_for_two_weeks_until_chosen() {
+        assert_eq!(parse("").unwrap().screentime.keep, KeepTime::TwoWeeks);
+        assert_eq!(parse("[screentime]").unwrap().screentime.keep, KeepTime::TwoWeeks);
         for k in [KeepTime::TwoWeeks, KeepTime::ThreeMonths, KeepTime::OneYear, KeepTime::TwoYears] {
             assert_eq!(parse(&format!("[screentime]\nkeep = \"{}\"", k.name())).unwrap().screentime.keep, k);
         }

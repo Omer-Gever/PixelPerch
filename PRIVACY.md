@@ -13,7 +13,7 @@ PC.
 |---|---|---|
 | What you copy | the clipboard history | at most 200 items unless you choose another number, until you delete them |
 | Your notifications, if Windows gives it access | to show them in the island | not saved |
-| Which app is in front and which run behind it | screen time: names of apps and minutes | 2 years, or less if you choose so in Settings, Tabs (on a PC used on less than three days in four weeks: as many days of use), until you delete it |
+| Which app is in front and which run behind it | screen time: names of apps and minutes | 14 days, or up to 2 years if you choose so in Settings, Tabs (on a PC used on less than three days in four weeks: as many days of use), until you delete it |
 | Wi-Fi networks nearby, when you open their list | to show and join them. Windows counts this as your location and asks you first | not saved |
 | What plays on your PC | the music tab | not saved |
 | Notes and reminders you write | to show them and remind you | until you delete them; reminders until a week after their time |

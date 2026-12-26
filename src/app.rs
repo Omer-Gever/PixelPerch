@@ -2901,9 +2901,18 @@ fn colours_changed(lparam: LPARAM) -> bool {
 
 /// Loads config at startup; on error returns defaults plus the error.
 pub fn load_startup_config() -> (Config, Option<config::ConfigError>) {
-    match config::parse(&read_config_text()) {
+    startup_config(&read_config_text())
+}
+
+fn startup_config(text: &str) -> (Config, Option<config::ConfigError>) {
+    match config::parse(text) {
         Ok(c) => (c, None),
-        Err(e) => (Config::default(), Some(e)),
+        Err(e) => {
+            let mut c = Config::default();
+            // How long was chosen isn't known: no screen time goes until it is.
+            c.screentime.keep = config::KeepTime::TwoYears;
+            (c, Some(e))
+        }
     }
 }
 
@@ -2983,6 +2992,14 @@ fn music_colour(live: Option<crate::config::Rgba>, on: bool, size: SizeClass) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_config_with_a_mistake_lets_no_screen_time_go() {
+        let (cfg, e) = startup_config("[screentime]\nkeep = \"1 year\"\n[general]\nno_such_key = 1");
+        assert!(e.is_some() && cfg.screentime.keep == config::KeepTime::TwoYears);
+        let (cfg, e) = startup_config("");
+        assert!(e.is_none() && cfg.screentime.keep == config::KeepTime::TwoWeeks);
+    }
 
     /// The whole app for real, opened, its tabs turned quickly, and closed:
     /// what each step does to the memory. Nothing of the installed app's is
