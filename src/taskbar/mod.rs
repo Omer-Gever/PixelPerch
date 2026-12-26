@@ -344,6 +344,8 @@ struct Host {
     badges: badges::Badges,
     /// The screen (monitor id) each window is on.
     screens: HashMap<isize, String>,
+    /// A window just minimised or restored from a dock: (hwnd, bar index, ms since boot).
+    min_bar: Option<(isize, usize, u64)>,
     /// A button held down, or dragged.
     press: Option<drag::Press>,
     /// A press on an icon in the "^" flyout.
@@ -610,6 +612,7 @@ impl Host {
             aim_wait: None,
             badges: badges::Badges::default(),
             screens: HashMap::new(),
+            min_bar: None,
             press: None,
             flyout_press: None,
             over: drop::DragOver::default(),
@@ -699,6 +702,7 @@ impl Host {
         self.hover = None;
         self.press = None;
         self.flyout_press = None;
+        self.min_bar = None;
         self.stop_speed();
         self.fading.clear();
         // Another size needs other icons.
@@ -1061,6 +1065,7 @@ impl Host {
         self.icons.clear();
         self.flyout = None;
         self.peek = None;
+        self.min_bar = None;
         self.fading.clear();
         self.redraw_all();
         self.refresh_hiding();
