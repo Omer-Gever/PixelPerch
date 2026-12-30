@@ -18,8 +18,8 @@ Accessibility	Accessibilità
 Account settings	Impostazioni account
 Activation	Attivazione
 Add a reminder, e.g. Meeting 15:30	Aggiungi un promemoria, es. Riunione 15:30
-Add a task, e.g. Pay rent friday	Aggiungi un'attività, es. Pagare affitto venerdì
-Add a time, like 6pm or tomorrow	Aggiungi un orario, come 18:00 o domani
+Add a task, e.g. Pay rent friday	Aggiungi un'attività, es. Pagare affitto 18:00
+Add a time, like 6pm or tomorrow	Aggiungi un orario, come 18:00
 Add your own	Aggiungi il tuo
 Airplane mode	Modalità aereo
 All	Tutto
