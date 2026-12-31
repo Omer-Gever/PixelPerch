@@ -160,7 +160,7 @@ fn strip_version_suffix(title: &str) -> String {
 /// "Song feat. Someone" and "Artist ft. Someone" without the guest: LRCLIB
 /// usually files the song under the main artist alone.
 fn strip_featured(s: &str) -> String {
-    let lower = s.to_lowercase();
+    let lower = s.to_ascii_lowercase();
     for mark in [" feat. ", " feat ", " ft. ", " ft ", " featuring "] {
         if let Some(i) = lower.find(mark) {
             return s[..i].trim_end().to_string();
