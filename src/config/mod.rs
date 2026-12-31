@@ -405,6 +405,12 @@ pub struct MusicCfg {
     pub closed_lyrics: bool,
     /// Keep lyrics visible over maximised windows.
     pub pin_closed_lyrics: bool,
+    /// Shift synced lyrics by this many milliseconds: positive shows them
+    /// earlier, for lyrics whose timestamps run late.
+    pub lyrics_offset_ms: i32,
+    /// Per-track timing shifts in milliseconds, by "title|artist"; these
+    /// replace `lyrics_offset_ms` for that track.
+    pub lyrics_offsets: std::collections::HashMap<String, i32>,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
     /// The player the island follows when several have music: its
@@ -1527,6 +1533,12 @@ dodge = \"off\"").unwrap().island.dodge, Dodge::Off);
     fn pin_closed_lyrics_defaults_off_and_parses() {
         assert!(!parse("").unwrap().music.pin_closed_lyrics);
         assert!(parse("[music]\npin_closed_lyrics = true\n").unwrap().music.pin_closed_lyrics);
+    }
+
+    #[test]
+    fn lyrics_offset_defaults_to_zero_and_parses() {
+        assert_eq!(parse("").unwrap().music.lyrics_offset_ms, 0);
+        assert_eq!(parse("[music]\nlyrics_offset_ms = 3000\n").unwrap().music.lyrics_offset_ms, 3000);
     }
 
     #[test]
