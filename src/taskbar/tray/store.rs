@@ -19,17 +19,27 @@ pub struct TrayIcon<I> {
     pub exe: String,
 }
 
+/// Which fields of an adopted icon are still backed by a saved snapshot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct SnapshotBacked {
+    id: TrayId,
+    icon: bool,
+    tip: bool,
+}
+
 /// Every icon, in the order they were added.
 #[derive(Debug)]
 pub struct TrayStore<I> {
     icons: Vec<TrayIcon<I>>,
     /// Those taken from Windows' taskbar that their apps haven't added yet.
     adopted: Vec<TrayId>,
+    /// Adopted icons still showing a saved `IconSnapshot` and/or `InitialTooltip`.
+    snapshot_backed: Vec<SnapshotBacked>,
 }
 
 impl<I> Default for TrayStore<I> {
     fn default() -> Self {
-        TrayStore { icons: Vec::new(), adopted: Vec::new() }
+        TrayStore { icons: Vec::new(), adopted: Vec::new(), snapshot_backed: Vec::new() }
     }
 }
 
@@ -46,17 +56,20 @@ impl<I: Clone> TrayStore<I> {
             }
             (NIM_ADD, Some(i)) if self.adopted.contains(&id) => {
                 self.adopted.retain(|a| *a != id);
+                self.clear_snapshot_fields(id, m.flags);
                 // Its version was a guess; the app says it next, if it has one.
                 self.icons[i] = TrayIcon { version: 0, ..updated(self.icons[i].clone(), m, icon) };
                 (true, true)
             }
             (NIM_MODIFY, Some(i)) => {
+                self.clear_snapshot_fields(id, m.flags);
                 self.icons[i] = updated(self.icons[i].clone(), m, icon);
                 (true, true)
             }
             (NIM_DELETE, Some(i)) => {
                 self.icons.remove(i);
                 self.adopted.retain(|a| *a != id);
+                self.snapshot_backed.retain(|s| s.id != id);
                 (true, true)
             }
             (NIM_SETFOCUS, _) => (true, false),
@@ -79,6 +92,7 @@ impl<I: Clone> TrayStore<I> {
             return false;
         }
         self.adopted.push(icon.id);
+        self.snapshot_backed.push(SnapshotBacked { id: icon.id, icon: true, tip: true });
         self.icons.push(icon);
         true
     }
@@ -88,7 +102,57 @@ impl<I: Clone> TrayStore<I> {
     /// its app only sends changes from then on. Whether it was taken. One with
     /// a GUID is left: Windows can't be asked about it by window later.
     pub fn take_missed(&mut self, m: &TrayMsg, icon: Option<I>, exe: &str) -> bool {
-        m.op == NIM_MODIFY && m.guid.is_none() && self.adopt(updated(blank(m, exe), m, icon))
+        if m.op != NIM_MODIFY || m.guid.is_some() {
+            return false;
+        }
+        let id = m.id();
+        if self.icons.iter().any(|t| t.id == id) {
+            return false;
+        }
+        self.adopted.push(id);
+        self.icons.push(updated(blank(m, exe), m, icon));
+        true
+    }
+
+    /// Clears snapshot eligibility for fields supplied in `flags`.
+    fn clear_snapshot_fields(&mut self, id: TrayId, flags: u32) {
+        if let Some(sb) = self.snapshot_backed.iter_mut().find(|s| s.id == id) {
+            if flags & NIF_ICON != 0 {
+                sb.icon = false;
+            }
+            if flags & NIF_TIP != 0 {
+                sb.tip = false;
+            }
+        }
+        self.snapshot_backed.retain(|s| s.icon || s.tip);
+    }
+
+    /// Adopted icons with at least one field still backed by a saved snapshot.
+    pub fn snapshot_backed(&self) -> Vec<TrayId> {
+        self.snapshot_backed.iter().filter(|s| s.icon || s.tip).map(|s| s.id).collect()
+    }
+
+    /// Updates snapshot-backed fields of an adopted icon; returns true only if
+    /// at least one field was actually updated.
+    pub fn refresh_adopted(&mut self, id: TrayId, icon: Option<I>, tip: Option<String>) -> bool {
+        let Some(sb) = self.snapshot_backed.iter().find(|s| s.id == id).copied() else {
+            return false;
+        };
+        let apply_icon = sb.icon.then_some(icon).flatten();
+        let apply_tip = sb.tip.then_some(tip).flatten();
+        if apply_icon.is_none() && apply_tip.is_none() {
+            return false;
+        }
+        let Some(t) = self.icons.iter_mut().find(|t| t.id == id) else {
+            return false;
+        };
+        if let Some(i) = apply_icon {
+            t.icon = Some(i);
+        }
+        if let Some(s) = apply_tip {
+            t.tip = s;
+        }
+        true
     }
 
     /// Adopted icons whose app hasn't said where their clicks go.
@@ -111,6 +175,7 @@ impl<I: Clone> TrayStore<I> {
         let kept: Vec<TrayIcon<I>> = self.icons.iter().filter(|t| !gone(t)).cloned().collect();
         self.icons = kept;
         self.adopted.retain(|a| !ids.contains(a));
+        self.snapshot_backed.retain(|s| self.icons.iter().any(|t| t.id == s.id));
         self.icons.len() != before
     }
 
@@ -125,6 +190,7 @@ impl<I: Clone> TrayStore<I> {
         let before = self.icons.len();
         self.icons.retain(|t| t.hwnd != hwnd);
         self.adopted.retain(|a| self.icons.iter().any(|t| t.id == *a));
+        self.snapshot_backed.retain(|s| self.icons.iter().any(|t| t.id == s.id));
         self.icons.len() != before
     }
 }
@@ -302,5 +368,53 @@ mod tests {
         assert_eq!((t.id, t.hwnd, t.uid, t.callback), (TrayId::Guid(0xAB), 42, 7, 0x401));
         assert!(s.adopted().is_empty());
         assert!(s.silent().is_empty());
+    }
+
+    #[test]
+    fn a_snapshot_adopted_icon_refreshes_until_its_app_sends_a_picture() {
+        let id = TrayId::Window(1, 1);
+        let held = TrayIcon { id, hwnd: 1, uid: 1, callback: 0, icon: Some(1), tip: "offline".into(), hidden: false, version: 3, exe: "qq.exe".into() };
+        let mut s: TrayStore<u8> = TrayStore::default();
+        assert!(s.adopt(held));
+        assert_eq!(s.snapshot_backed(), vec![id]);
+        // Tip-only live change freezes the tip while keeping the picture eligible for refresh.
+        let tip_only = parse_tray(&nid(1, 956, NIF_TIP, 1, 1, 0, 0, "connecting", 0, 0, 0, None)).unwrap();
+        assert_eq!(s.apply(&tip_only, None, ""), (true, true));
+        assert_eq!(s.snapshot_backed(), vec![id]);
+        assert!(s.refresh_adopted(id, Some(2), Some("online".into())));
+        assert_eq!((s.icons()[0].icon, s.icons()[0].tip.as_str()), (Some(2), "connecting"));
+        assert!(!s.refresh_adopted(id, None, Some("stale".into())));
+        assert!(!s.refresh_adopted(id, None, None));
+        // A live picture replaces the snapshot permanently.
+        let with_icon = parse_tray(&nid(1, 956, NIF_ICON, 1, 1, 0, 9, "", 0, 0, 0, None)).unwrap();
+        assert_eq!(s.apply(&with_icon, Some(9), ""), (true, true));
+        assert!(s.snapshot_backed().is_empty());
+        assert!(!s.refresh_adopted(id, Some(3), Some("stale".into())));
+        assert_eq!((s.icons()[0].icon, s.icons()[0].tip.as_str()), (Some(9), "connecting"));
+    }
+
+    #[test]
+    fn a_missed_icon_taken_from_a_change_is_not_overwritten_by_a_snapshot() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let change = parse_tray(&nid(1, 956, NIF_ICON | NIF_TIP, 1, 1, 0, 5, "live", 0, 0, 0, None)).unwrap();
+        assert!(s.take_missed(&change, Some(5), "qq.exe"));
+        assert!(s.snapshot_backed().is_empty());
+        assert!(!s.refresh_adopted(TrayId::Window(1, 1), Some(1), Some("stale".into())));
+        assert_eq!((s.icons()[0].icon, s.icons()[0].tip.as_str()), (Some(5), "live"));
+    }
+
+    #[test]
+    fn a_partial_add_keeps_unsupplied_snapshot_fields_refreshable() {
+        let id = TrayId::Window(1, 1);
+        let held = TrayIcon { id, hwnd: 1, uid: 1, callback: 0, icon: Some(1), tip: "offline".into(), hidden: false, version: 3, exe: "qq.exe".into() };
+        let mut s: TrayStore<u8> = TrayStore::default();
+        assert!(s.adopt(held));
+        let partial_add = parse_tray(&nid(0, 956, NIF_TIP, 1, 1, 0, 0, "live tip", 0, 0, 0, None)).unwrap();
+        assert_eq!(s.apply(&partial_add, None, "qq.exe"), (true, true));
+        assert!(s.adopted().is_empty());
+        assert!(!s.drop_adopted(&[id]));
+        assert_eq!(s.snapshot_backed(), vec![id]);
+        assert!(s.refresh_adopted(id, Some(2), Some("stale".into())));
+        assert_eq!((s.icons()[0].icon, s.icons()[0].tip.as_str()), (Some(2), "live tip"));
     }
 }

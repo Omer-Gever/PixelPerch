@@ -153,6 +153,7 @@ Disk Management
 Display
 Do not disturb
 Do you like PixelPerch?
+Dock
 Down and up beside the icon, every second
 Drag all
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc
@@ -295,6 +296,7 @@ Light under the pointer
 Line on Show desktop
 Links
 Live captions
+Live window preview
 Loading controls…
 Local Security Policy
 Local account
@@ -450,8 +452,8 @@ Open island key
 Open network
 Open width
 Open {}
+Opens Search from any app
 Opens or closes the island from any app
-Opens the Search tab from any app
 Opens with a click; drop files on it to delete them
 Or copy a website's link or a program's path, then press Paste link.
 Other screen
@@ -545,6 +547,7 @@ Screenshot taken
 Scroll over the dock to turn the volume
 Search
 Search key
+Search key opens
 Search on the dock
 Search opens
 Search the web for “{}”
@@ -567,6 +570,7 @@ Show it
 Show notch
 Show notifications
 Show the current line on the closed island while playing
+Show the full window while hovering over its dock preview
 Show tray icon
 Showers
 Shown beside the time; Windows means your short date
@@ -608,7 +612,9 @@ Sunset
 Support PixelPerch
 Synced lyrics
 System properties
+Tab keys
 Tabs
+Tabs that Alt+1, Alt+2… open; 0 is off
 Task Manager
 Task Manager order
 Task Manager rows
@@ -633,6 +639,7 @@ That picture couldn't be written
 That time is over
 The AI apps on this PC are all in the AI tab.
 The AI tab is full: hide one to add another.
+The Search tab, or the dock's own Search while the dock is on
 The Windows logo in your accent colour, or in Windows' blue
 The backup couldn't be restored. Nothing was changed.
 The backup couldn't be saved.

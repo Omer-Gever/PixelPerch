@@ -9,7 +9,7 @@ use windows::Win32::UI::WindowsAndMessaging::MB_ICONINFORMATION;
 use super::drives::{self, Drive, LINE_H};
 use super::sky::{self, Sky};
 use super::timer::{self, State, Timer, left_text, now_ms};
-use super::weather::{self, DAYS, DayAhead, Report, Trouble, degrees, degrees_unit};
+use super::weather::{self, Choice, DAYS, DayAhead, Report, Trouble, degrees, degrees_unit};
 use crate::config::{Rgba, TempUnit, Theme};
 use crate::events::AppEvent;
 use crate::i18n::{tr, trf};
@@ -17,7 +17,7 @@ use crate::layout::RectF;
 use crate::log;
 use crate::panels::{Ctx, Panel, PanelId};
 use crate::popups::PopupKind;
-use crate::settings::edit::{save_key, toml_string};
+use crate::settings::edit::{save_key, save_keys, toml_string};
 use crate::ui::field::Field;
 use crate::ui::hit::{Action, HitRegion};
 use crate::ui::painter::{Align, Painter, TextStyle};
@@ -60,6 +60,8 @@ const PLACE_ROW: f32 = 26.0;
 const RING: f32 = 104.0;
 const RING_W: f32 = 6.0;
 const MINUTES: [u32; 4] = [5, 15, 25, 60];
+/// The most minutes a typed timer may have.
+const CUSTOM_MOST: u32 = 999;
 
 const GLYPH_EDIT: char = '\u{E70F}';
 const GLYPH_PAUSE: char = '\u{E769}';
@@ -75,6 +77,8 @@ pub enum WidgetAction {
     ChoosePlace(usize),
     SwitchUnit,
     Start(u32),
+    /// Type a number of minutes of one's own.
+    CustomTime,
     PauseOrGoOn,
     Stop,
     /// Show this drive in File Explorer.
@@ -85,12 +89,14 @@ pub enum WidgetAction {
 pub struct WidgetsPanel {
     /// The place from the settings, as typed.
     place: String,
+    /// The chosen place itself (name, country, coordinates), when saved.
+    chosen: Option<(String, String, (f64, f64))>,
     units: TempUnit,
     field: Field,
     editing: bool,
     /// The name being looked for, and the places that have it.
     finding: Option<String>,
-    choices: Vec<String>,
+    choices: Vec<Choice>,
     report: Option<Report>,
     trouble: Option<Trouble>,
     /// When the weather was last asked for, and whether an answer is due.
@@ -98,6 +104,8 @@ pub struct WidgetsPanel {
     waiting: bool,
     drives: Vec<Drive>,
     timer: Timer,
+    /// The minutes being typed, while they are.
+    custom: Option<Field>,
     popups: Vec<PopupKind>,
 }
 
@@ -179,6 +187,16 @@ fn place_rows(n: usize, inner: RectF) -> Vec<RectF> {
     (0..n.min(fit)).map(|i| RectF { y: inner.y + PLACES_HEAD + i as f32 * PLACE_ROW, h: PLACE_ROW - MINUTE_GAP, ..inner }).collect()
 }
 
+/// The minutes typed, when they make a timer.
+fn typed_minutes(text: &str) -> Option<u32> {
+    // A Japanese or Chinese keyboard may type the wide digits.
+    let digits: String = text.chars().map(|c| if ('０'..='９').contains(&c) { char::from(b'0' + (u32::from(c) - u32::from('０')) as u8) } else { c }).collect();
+    if !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok().filter(|m| (1..=CUSTOM_MOST).contains(m))
+}
+
 /// Whether to ask for the weather again on opening the tab.
 fn stale(asked: Option<u64>, failed: bool, now: u64) -> bool {
     let keep = if failed { RETRY_MS } else { FRESH_MS };
@@ -194,8 +212,10 @@ impl WidgetsPanel {
     fn follow(&mut self, ctx: &Ctx) {
         let w = &ctx.cfg.widgets;
         self.units = w.units;
-        if self.place != w.place.trim() {
+        let chosen = weather::saved_choice(&w.place, &w.place_saved_for, &w.place_name, &w.place_country, &w.place_at);
+        if self.place != w.place.trim() || self.chosen != chosen {
             self.place = w.place.trim().to_string();
+            self.chosen = chosen;
             self.report = None;
             self.trouble = None;
             self.asked = None;
@@ -208,7 +228,7 @@ impl WidgetsPanel {
         }
         self.asked = Some(now_ms());
         self.waiting = true;
-        weather::fetch(self.place.clone(), ctx.tx.clone());
+        weather::fetch(self.place.clone(), self.chosen.clone(), ctx.tx.clone());
     }
 
     fn stop_editing(&mut self) {
@@ -216,6 +236,18 @@ impl WidgetsPanel {
         self.finding = None;
         self.choices.clear();
         self.field.release();
+    }
+
+    fn stop_typing_minutes(&mut self) {
+        if let Some(mut f) = self.custom.take() {
+            f.release();
+        }
+    }
+
+    fn start(&mut self, minutes: u32, ctx: &Ctx) {
+        self.stop_typing_minutes();
+        self.timer = self.timer.start(minutes, now_ms());
+        timer::wait(self.timer, ctx.tx.clone());
     }
 
     fn draw_weather(&self, p: &mut Painter, r: RectF, hits: &mut Vec<HitRegion>) {
@@ -263,9 +295,9 @@ impl WidgetsPanel {
     /// Several places have the name typed: which one.
     fn draw_places(&self, p: &mut Painter, r: RectF, theme: &Theme, hits: &mut Vec<HitRegion>) {
         p.text(tr("Which one?"), RectF { h: 18.0, ..r }, &style(12.5, 600, theme.text));
-        for (i, (name, row)) in self.choices.iter().zip(place_rows(self.choices.len(), r)).enumerate() {
+        for (i, (choice, row)) in self.choices.iter().zip(place_rows(self.choices.len(), r)).enumerate() {
             button(p, row, WidgetAction::ChoosePlace(i), hits);
-            p.text(name, RectF { x: row.x + 12.0, w: row.w - 24.0, ..row }, &style(11.5, 400, theme.text));
+            p.text(&choice.label, RectF { x: row.x + 12.0, w: row.w - 24.0, ..row }, &style(11.5, 400, theme.text));
         }
     }
 
@@ -369,7 +401,28 @@ impl WidgetsPanel {
         p.round_rect(r, RADIUS, faint(theme.text, TILE_ALPHA));
         let inner = r.inset(PAD);
         let mid = |size, weight, color| TextStyle { align: Align::Center, ..style(size, weight, color) };
-        p.text(tr("Timer"), RectF { h: 18.0, ..inner }, &mid(13.0, 600, theme.text));
+        // The name, or in its place the minutes being typed.
+        let head = RectF { y: inner.y - 2.0, h: 22.0, ..inner };
+        match &self.custom {
+            Some(f) => {
+                p.round_rect(head, head.h / 2.0, faint(theme.text, 0x2C));
+                f.draw(p, RectF { x: head.x + 10.0, w: head.w - 20.0, ..head }, "", 12.5);
+            }
+            None => {
+                // A long word for "Timer" takes the pencil's room.
+                let name = mid(13.0, 600, theme.text);
+                let (wide, room) = (p.text_width(tr("Timer"), &name).ceil() + 1.0, r.w - 8.0);
+                let pencil = wide + 12.0 <= room;
+                let w = if pencil { wide } else { room };
+                let x = r.x + (r.w - w - if pencil { 12.0 } else { 0.0 }) / 2.0;
+                p.text(tr("Timer"), RectF { x, w, ..head }, &name);
+                if pencil {
+                    p.icon(GLYPH_EDIT, RectF { x: x + w, w: 12.0, ..head }, 10.0, theme.subtext);
+                }
+            }
+        }
+        // As wide as a long word may be drawn, not only as the field.
+        hits.push(HitRegion { rect: RectF { x: r.x + 4.0, w: r.w - 8.0, ..head }, action: Action::Widget(WidgetAction::CustomTime), drag: false });
         let list = minute_columns(inner) == 1;
         for (m, b) in MINUTES.into_iter().zip(minute_rows(inner)) {
             p.round_rect(b, (b.h / 2.0).min(14.0), faint(theme.text, BUTTON_ALPHA));
@@ -384,10 +437,19 @@ impl WidgetsPanel {
         }
     }
 
-    fn save_place(&mut self, place: String, ctx: &Ctx) {
-        match save_key("widgets", "place", &toml_string(&place)) {
+    /// Saves `place` with the chosen place itself, or without one (typed
+    /// by hand): stale coordinates must not outlive the label they were for.
+    fn save_place(&mut self, place: String, chosen: Option<(String, String, (f64, f64))>, ctx: &Ctx) {
+        let (name, country, at) = match &chosen {
+            Some((name, country, (lat, lon))) => (toml_string(name), toml_string(country), format!("[{lat}, {lon}]")),
+            None => (toml_string(""), toml_string(""), "[]".to_string()),
+        };
+        let saved_for = if chosen.is_some() { toml_string(&place) } else { toml_string("") };
+        let keys = [("place", toml_string(&place)), ("place_saved_for", saved_for), ("place_name", name), ("place_country", country), ("place_at", at)];
+        match save_keys("widgets", &keys.iter().map(|(k, v)| (*k, v.as_str())).collect::<Vec<_>>()) {
             Ok(_) => {
                 self.place = place;
+                self.chosen = chosen;
                 self.report = None;
                 self.trouble = None;
                 self.asked = None;
@@ -411,6 +473,11 @@ impl Panel for WidgetsPanel {
 
     fn on_close(&mut self, _ctx: &mut Ctx) {
         self.stop_editing();
+        self.stop_typing_minutes();
+    }
+
+    fn holds_open(&self) -> bool {
+        self.custom.as_ref().is_some_and(Field::has_keyboard)
     }
 
     fn draw(&mut self, p: &mut Painter, area: RectF, hits: &mut Vec<HitRegion>) {
@@ -424,6 +491,9 @@ impl Panel for WidgetsPanel {
         let Action::Widget(a) = a else { return false };
         match a {
             WidgetAction::EditPlace => {
+                if let Some(mut f) = self.custom.take() {
+                    self.field.take_over(&mut f);
+                }
                 if !self.editing {
                     self.finding = None;
                     self.choices.clear();
@@ -433,9 +503,9 @@ impl Panel for WidgetsPanel {
                 self.field.focus(ctx.hwnd);
             }
             WidgetAction::ChoosePlace(i) => {
-                if let Some(name) = self.choices.get(*i).cloned() {
+                if let Some(choice) = self.choices.get(*i).cloned() {
                     self.choices.clear();
-                    self.save_place(name, ctx);
+                    self.save_place(choice.label, Some((choice.name, choice.country, choice.at)), ctx);
                 }
             }
             WidgetAction::SwitchUnit => {
@@ -446,9 +516,15 @@ impl Panel for WidgetsPanel {
                     Err(e) => log::debug(&e.to_string()),
                 }
             }
-            WidgetAction::Start(m) => {
-                self.timer = self.timer.start(*m, now_ms());
-                timer::wait(self.timer, ctx.tx.clone());
+            WidgetAction::Start(m) => self.start(*m, ctx),
+            WidgetAction::CustomTime => {
+                let mut f = self.custom.take().unwrap_or_default();
+                if self.editing {
+                    f.take_over(&mut self.field);
+                    self.stop_editing();
+                }
+                f.focus(ctx.hwnd);
+                self.custom = Some(f);
             }
             WidgetAction::PauseOrGoOn => {
                 self.timer = self.timer.pause_or_go_on(now_ms());
@@ -465,17 +541,20 @@ impl Panel for WidgetsPanel {
 
     fn on_event(&mut self, e: &AppEvent, ctx: &mut Ctx) -> bool {
         match e {
-            AppEvent::Places { asked, names } if self.finding.as_ref() == Some(asked) => {
+            AppEvent::Places { asked, choices } if self.finding.as_ref() == Some(asked) => {
                 self.finding = None;
-                if names.len() > 1 {
-                    self.choices = names.clone();
+                if choices.len() > 1 {
+                    self.choices = choices.clone();
+                } else if let Some(choice) = choices.first() {
+                    // The only one: keep what was typed, save the place.
+                    self.save_place(asked.clone(), Some((choice.name.clone(), choice.country.clone(), choice.at)), ctx);
                 } else {
-                    // The only one, or none: the weather's answer says so.
-                    self.save_place(asked.clone(), ctx);
+                    // None: the weather's answer says so.
+                    self.save_place(asked.clone(), None, ctx);
                 }
                 true
             }
-            AppEvent::Weather { place, answer } if *place == self.place => {
+            AppEvent::Weather { place, at, answer } if *place == self.place && *at == self.chosen.as_ref().map(|c| c.2) => {
                 self.waiting = false;
                 match answer {
                     Ok(r) => {
@@ -503,12 +582,26 @@ impl Panel for WidgetsPanel {
         Some(TICK_MS)
     }
 
-    /// Only while the place is edited: else the same click begins that.
+    /// Only while one is typed into: else the same click begins that.
     fn field(&mut self) -> Option<&mut Field> {
-        self.editing.then_some(&mut self.field)
+        self.custom.as_mut().or_else(|| self.editing.then_some(&mut self.field))
     }
 
     fn on_char(&mut self, c: char, ctx: &mut Ctx) -> bool {
+        if let Some(f) = &mut self.custom {
+            match c {
+                '\r' => {
+                    if let Some(m) = typed_minutes(&f.text) {
+                        self.start(m, ctx);
+                    }
+                }
+                '\u{1b}' => self.stop_typing_minutes(),
+                // Everything else is kept, also what isn't a digit: a composing
+                // keyboard takes back with Backspace what it has typed.
+                c => f.on_char(c, ctx.hwnd),
+            }
+            return true;
+        }
         if !self.field.active() {
             return false;
         }
@@ -518,7 +611,7 @@ impl Panel for WidgetsPanel {
                 self.stop_editing();
                 if text.contains(',') {
                     // Said which one already.
-                    self.save_place(text, ctx);
+                    self.save_place(text, None, ctx);
                 } else if !text.is_empty() {
                     self.finding = Some(text.clone());
                     weather::find(text, ctx.tx.clone());
@@ -611,7 +704,7 @@ mod tests {
     #[test]
     fn places_of_one_name_are_offered_as_rows_to_click() {
         let mut w = WidgetsPanel::new();
-        w.choices = ["London, England, United Kingdom", "London, Ontario, Canada", "London, Kentucky, United States", "London, Ohio, United States", "London, Arkansas, United States", "London, Texas, United States", "London, California, United States"].map(String::from).to_vec();
+        w.choices = ["London, England, United Kingdom", "London, Ontario, Canada", "London, Kentucky, United States", "London, Ohio, United States", "London, Arkansas, United States", "London, Texas, United States", "London, California, United States"].map(|label| Choice { label: label.into(), name: "London".into(), country: String::new(), at: (0.0, 0.0) }).to_vec();
         let mut hits = Vec::new();
         crate::ui::painter::shot::take("places", 528, 202, |p| w.draw(p, RectF { x: 0.0, y: 0.0, w: 528.0, h: 202.0 }, &mut hits));
         let rows: Vec<(usize, RectF)> = hits.iter().filter_map(|h| if let Action::Widget(WidgetAction::ChoosePlace(i)) = h.action { Some((i, h.rect)) } else { None }).collect();
@@ -630,6 +723,27 @@ mod tests {
         assert_eq!(words(true, 14), of("C:", "137 GB free"));
         assert_eq!(words(true, 5), of("C:", "137 GB"));
         assert_eq!(words(false, 100), of("C", "137 GB"));
+    }
+
+    #[test]
+    fn typed_minutes_start_a_timer_only_from_1_to_999() {
+        assert_eq!(typed_minutes("90"), Some(90));
+        assert_eq!(typed_minutes("007"), Some(7));
+        assert_eq!(typed_minutes("999"), Some(999));
+        assert_eq!(typed_minutes("９０"), Some(90));
+        for no in ["", "0", "000", "1000", "+5", "-5", "1.5", "ten"] {
+            assert_eq!(typed_minutes(no), None, "{no:?}");
+        }
+    }
+
+    #[test]
+    fn the_timers_name_is_clicked_to_type_minutes() {
+        for (name, custom) in [("timer-name", None), ("timer-typing", Some(Field::typed("90")))] {
+            let w = WidgetsPanel { custom, ..WidgetsPanel::new() };
+            let mut hits = Vec::new();
+            crate::ui::painter::shot::take(name, 528, 202, |p| w.draw_timer(p, RectF { x: 0.0, y: 0.0, w: 100.0, h: 180.0 }, &mut hits));
+            assert!(hits.iter().any(|h| h.action == Action::Widget(WidgetAction::CustomTime)));
+        }
     }
 
     #[test]

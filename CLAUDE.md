@@ -214,6 +214,11 @@ copies ask the newest release for `update-arm64.json`.
   (`[taskbar] ime`, `lang.rs`, #274) is off at first.
 - **Which apps a dock shows** (`[taskbar] apps`): all, only those open on its
   screen with the pins ("screen"), or without them ("open", #185).
+- **The network button** (`netmenu.rs`): a click opens a menu with the Wi-Fi
+  networks around and the speed on top. Windows is asked on a thread, never on
+  the UI thread. A saved network is joined directly; for one that needs a
+  password Windows' own list opens. Without a Wi-Fi adapter a click only shows
+  the speed (`net.rs`).
 - **Right-clicking the dock** (`buttons.rs`, `dock_lines`) also offers
   Settings, Pause notch, Restart and Quit, so the tray icon can be hidden
   (`general.show_tray_icon`, on by default; its menu stays while shown). It
@@ -668,7 +673,7 @@ New in 1.4.0 (2026-12-22):
 - **AI tab:** tiles dragged into another order (`[ai] order`, #266).
 - **Calendar and weather:** a calendar that failed is tried again after one
   minute, then ever later up to the usual half hour (`RETRY` in
-  `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294).
+  `calendar/feeds.rs`), and the weather asks which place of a name is meant (#294), saving its coordinates (`widgets.place_at`, bound to the `place` value they were saved for) so a label in one interface language still resolves in another.
 - **Task Manager:** a tile for the NPU, kept out of the GPU's number (#296).
 - **Settings:** says when a change can't be saved (#279); a YouTube button in
   Data & about; and there **Export** and **Restore** (`backup.rs`, #154). A chosen
@@ -769,11 +774,13 @@ New in 1.4.1 (2026-12-27):
   `recyclable` refuses drives, shares and what is in the bin already.
 - **Our own Start and Search** (`taskbar/launcher/`, #336, #375; wanted since
   28 December 2026, declined before): off until chosen in Settings, Taskbar.
+  A tucked dock comes out with the one that hangs from it (`panel_open` in `tuck.rs`).
   One window with several pieces of glass (`layout::Part`, `render/panes.rs`),
   which the compositor springs; `arrange` says which show and where,
   `host.rs` puts them there and draws only those that are marked. Search on the
   dock is a bar in the middle of the screen; behind both is a second
   `SearchPanel` (`Place::Dock`) with a history of its own, `dock-search.json`.
+  The search key opens it too with `[search] key_opens = "dock"` (#525).
   What came lately is read from the dates of shortcuts and of Store apps' data
   folders (`added.rs`): Windows doesn't say, and dates packages anew with each
   update. Closed for 8 seconds, Start hands its memory back (`on_rest_timer`,

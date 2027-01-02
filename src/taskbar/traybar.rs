@@ -38,9 +38,9 @@ pub(super) struct TrayView {
     /// Windows has no `NotifyIconSettings` key, as on Windows 10).
     settings: Option<Vec<IconSetting>>,
     ids: Vec<TrayId>,
-    /// Pictures by icon, picture, size and whether the dock is dark (a
+    /// Pictures by icon, picture id, size and whether the dock is dark (a
     /// failed one is remembered).
-    bitmaps: HashMap<(TrayId, isize, i32, bool), Option<ID2D1Bitmap1>>,
+    bitmaps: HashMap<(TrayId, u64, i32, bool), Option<ID2D1Bitmap1>>,
     /// The left button's next release ends a double click already sent.
     swallow_up: bool,
 }
@@ -173,19 +173,19 @@ impl Host {
         }
         let view = &mut self.tray_view;
         // Pictures of icons that changed or went are forgotten.
-        let live: HashSet<(TrayId, isize)> = all.iter().filter_map(|i| Some((i.id, i.icon.as_ref()?.handle().0 as isize))).collect();
-        view.bitmaps.retain(|(id, h, ..), _| live.contains(&(*id, *h)));
+        let live: HashSet<(TrayId, u64)> = all.iter().filter_map(|i| Some((i.id, i.icon.as_ref()?.id()))).collect();
+        view.bitmaps.retain(|(id, pic, ..), _| live.contains(&(*id, *pic)));
     }
 
     fn tray_bitmap(&mut self, icon: &Icon, scale: f32) -> Option<ID2D1Bitmap1> {
-        let h = icon.icon.as_ref()?.handle();
+        let owned = icon.icon.as_ref()?;
         let px = icons::native_icon_px(TRAY_ICON, scale);
         let dark = wants_dark_menu(&self.theme);
-        let key = (icon.id, h.0 as isize, px, dark);
+        let key = (icon.id, owned.id(), px, dark);
         if let Some(b) = self.tray_view.bitmaps.get(&key) {
             return b.clone();
         }
-        let b = sign_bitmap(&self.dev, h, px.max(1) as u32, dark).map_err(|e| log::debug(&format!("tray icon picture failed: {e}"))).ok();
+        let b = sign_bitmap(&self.dev, owned.handle(), px.max(1) as u32, dark).map_err(|e| log::debug(&format!("tray icon picture failed: {e}"))).ok();
         self.tray_view.bitmaps.insert(key, b.clone());
         b
     }
@@ -482,7 +482,7 @@ impl Host {
             BarHit::Lang => tr("Keyboard language").into(),
             BarHit::Battery => String::new(),
             // While its speed shows, that is the tip.
-            BarHit::Net if self.speed.is_some() => return,
+            BarHit::Net if self.speed.as_ref().is_some_and(|s| !s.in_menu) => return,
             BarHit::Net => self.speed_tip(None),
             BarHit::Sound => sound_tip(),
             BarHit::Quick => tr("Quick settings").into(),

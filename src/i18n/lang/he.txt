@@ -269,6 +269,8 @@ LibreOffice isn't there any more	LibreOffice כבר לא מותקן
 LibreOffice took too long	LibreOffice לקח יותר מדי זמן
 Light	בהיר
 Line on Show desktop	קו ב"הצג את שולחן העבודה"
+Live window preview	תצוגה מקדימה חיה של החלון
+Show the full window while hovering over its dock preview	הצגת החלון המלא כשהמצביע נמצא מעל התצוגה המקדימה שלו במעגן
 Links	קישורים
 Live captions	כתוביות חיות
 Loading controls…	טוען פקדים…
@@ -418,7 +420,7 @@ Open network	רשת פתוחה
 Open width	רוחב במצב פתוח
 Open {}	פתח את {}
 Opens or closes the island from any app	פותח או סוגר את האי מכל אפליקציה
-Opens the Search tab from any app	פותח את כרטיסיית החיפוש מכל יישום
+Opens Search from any app	פותח את החיפוש מכל יישום
 Opens with a click; drop files on it to delete them	נפתח בלחיצה; גררו אליו קבצים כדי למחוק אותם
 Or copy a website's link or a program's path, then press Paste link.	או העתק קישור לאתר או נתיב של תוכנה, ולאחר מכן לחץ על "הדבק קישור".
 Over maximised windows	מעל חלונות מוגדלים
@@ -846,5 +848,10 @@ Pin lyrics over maximised windows	הצמדת מילות השיר מעל חלונ
 Keep closed-island lyrics visible instead of shrinking to a thin line	כשהאי סגור, הוא ממשיך להציג את מילות השיר במקום להצטמצם לקו דק
 Stay visible on notifications	השאר גלוי בעת התראות
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	כאשר הסתרה אוטומטית פעילה: משאיר את הסרגל גלוי כל עוד לאפליקציה יש התראה שלא נקראה או שהיא מהבהבת
+Tab keys	מקשי כרטיסיות
+Tabs that Alt+1, Alt+2… open; 0 is off	כרטיסיות שנפתחות עם Alt+1, Alt+2…; 0 = כבוי
+Search key opens	מקש החיפוש פותח
+The Search tab, or the dock's own Search while the dock is on	את כרטיסיית החיפוש, או את החיפוש של תחנת העגינה כשהיא פועלת
+Dock	תחנת עגינה
 Lyrics timing	תזמון מילים
 Milliseconds to show lyrics earlier; negative shows them later	מילישניות להצגת המילים מוקדם יותר; ערך שלילי מציג מאוחר יותר

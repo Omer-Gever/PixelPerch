@@ -376,7 +376,7 @@ Open data folder	Abrir carpeta de datos
 Open height	Alto (abierta)
 Open width	Ancho (abierta)
 Open {}	Abrir {}
-Opens the Search tab from any app	Abre la pestaña Buscar desde cualquier aplicación
+Opens Search from any app	Abre la búsqueda desde cualquier aplicación
 Over maximised windows	Sobre ventanas maximizadas
 PC screen only	Solo pantalla de PC
 Paired	Emparejado
@@ -713,6 +713,8 @@ Wider while music plays, with the title and artist beside the cover	Más ancha m
 Windows go under the dock	Las ventanas pasan bajo el dock
 With Auto-hide off: maximised windows fill the screen	Con Ocultar automáticamente desactivado: las ventanas maximizadas ocupan toda la pantalla
 Line on Show desktop	Línea en Mostrar escritorio
+Live window preview	Vista previa en directo de la ventana
+Show the full window while hovering over its dock preview	Mostrar la ventana completa al mantener el puntero sobre su vista previa en el dock
 Without it, the strip lights up only under the pointer	Sin ella, la franja solo se ilumina bajo el puntero
 Volume with the wheel	Volumen con la rueda
 Scroll over the dock to turn the volume	Desplázate sobre el dock para cambiar el volumen
@@ -845,5 +847,10 @@ Pin lyrics over maximised windows	Anclar la letra sobre ventanas maximizadas
 Keep closed-island lyrics visible instead of shrinking to a thin line	La isla cerrada sigue mostrando la letra en vez de reducirse a una línea fina
 Stay visible on notifications	Mantener visible con notificaciones
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Con Ocultar automáticamente activado: mantiene el dock visible mientras una aplicación tenga notificaciones sin leer o parpadee
+Tab keys	Teclas de las pestañas
+Tabs that Alt+1, Alt+2… open; 0 is off	Pestañas que abren Alt+1, Alt+2…; 0 = no
+Search key opens	La tecla de búsqueda abre
+The Search tab, or the dock's own Search while the dock is on	La pestaña Buscar o, con el dock activado, la búsqueda propia del dock
+Dock	Dock
 Lyrics timing	Sincronización de la letra
 Milliseconds to show lyrics earlier; negative shows them later	Milisegundos para mostrar la letra antes; negativo la muestra después

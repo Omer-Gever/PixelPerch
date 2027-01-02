@@ -6,7 +6,7 @@
 //! busy Explorer never holds up the bar.
 
 use std::cell::RefCell;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, mpsc};
 use std::thread::JoinHandle;
 use std::time::Duration;
@@ -32,18 +32,27 @@ use crate::layout::RectI;
 use crate::log;
 use crate::taskbar::explorer;
 
+static NEXT_ICON_ID: AtomicU64 = AtomicU64::new(1);
+
 /// An icon's picture: our own copy, destroyed with the last reference.
 #[derive(Debug)]
-pub struct OwnedIcon(isize);
+pub struct OwnedIcon {
+    handle: isize,
+    id: u64,
+}
 
 impl OwnedIcon {
     /// Takes over `h`, which must be ours to destroy.
     pub fn new(h: HICON) -> OwnedIcon {
-        OwnedIcon(h.0 as isize)
+        OwnedIcon { handle: h.0 as isize, id: NEXT_ICON_ID.fetch_add(1, Ordering::Relaxed) }
     }
 
     pub fn handle(&self) -> HICON {
-        HICON(self.0 as *mut _)
+        HICON(self.handle as *mut _)
+    }
+
+    pub fn id(&self) -> u64 {
+        self.id
     }
 }
 
@@ -152,6 +161,7 @@ impl TrayHost {
                 if shared.stopping.load(Ordering::SeqCst) {
                     return;
                 }
+                refresh_adopted(&shared, &mut finder);
                 adopt_missing(&shared, &mut finder);
                 ask_silent(&shared, HWND(hwnd as *mut _));
             }
@@ -323,8 +333,27 @@ fn follow_explorer(shared: &Shared, hwnd: HWND, finder: &mut Finder, whose: Whos
         log::debug(&format!("tray: {} icon(s) Windows' taskbar let go of", gone.len()));
         shared.tx.send(AppEvent::TrayChanged);
     }
+    refresh_adopted(shared, finder);
     if adopt_from(shared, explorer, finder, whose) > 0 {
         ask_silent(shared, hwnd);
+    }
+}
+
+/// Re-reads saved `IconSnapshot` / `InitialTooltip` values for adopted icons
+/// that have not received a live `NIM_ICON` yet.
+fn refresh_adopted(shared: &Shared, finder: &mut Finder) {
+    let snapshot_ids = lock(&shared.store).snapshot_backed();
+    let updates = finder.refresh(&snapshot_ids);
+    if updates.is_empty() {
+        return;
+    }
+    let refreshed = {
+        let mut store = lock(&shared.store);
+        updates.into_iter().filter(|(id, icon, tip)| store.refresh_adopted(*id, icon.clone(), tip.clone())).count()
+    };
+    if refreshed > 0 {
+        log::debug(&format!("tray: {refreshed} adopted icon(s) refreshed from Windows' taskbar"));
+        shared.tx.send(AppEvent::TrayChanged);
     }
 }
 
@@ -504,8 +533,13 @@ fn with_usable_picture(m: &TrayMsg, copied: bool) -> TrayMsg {
 }
 
 fn copy_icon(v: u32) -> Option<Arc<OwnedIcon>> {
-    let copy = unsafe { CopyIcon(HICON(wide_handle(v) as *mut _)) }.ok()?;
-    Some(Arc::new(OwnedIcon(copy.0 as isize)))
+    match unsafe { CopyIcon(HICON(wide_handle(v) as *mut _)) } {
+        Ok(copy) => Some(Arc::new(OwnedIcon::new(copy))),
+        Err(e) => {
+            log::debug(&format!("tray: CopyIcon failed for handle {v:#x}: {e}"));
+            None
+        }
+    }
 }
 
 /// The program of the window an icon belongs to.
