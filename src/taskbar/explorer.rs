@@ -169,10 +169,14 @@ pub fn hide() -> Result<Marker, String> {
 }
 
 /// Hides Windows' taskbar windows again (Explorer may re-show them).
+/// Already-hidden windows are skipped so every foreground change doesn't
+/// block on a synchronous call into Explorer's UI thread (#473).
 pub fn rehide() {
     for h in explorer_trays() {
         unsafe {
-            let _ = ShowWindow(h, SW_HIDE);
+            if IsWindowVisible(h).as_bool() {
+                let _ = ShowWindow(h, SW_HIDE);
+            }
         }
     }
 }
