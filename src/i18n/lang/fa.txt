@@ -857,3 +857,5 @@ Stay visible on notifications	هنگام اعلان‌ها قابل مشاهده
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	با پنهان‌سازی خودکار روشن: تا وقتی برنامه‌ای اعلان خوانده‌نشده دارد یا چشمک می‌زند، داک بیرون بماند
 Lyrics timing	زمان‌بندی متن ترانه
 Milliseconds to show lyrics earlier; negative shows them later	چند میلی‌ثانیه متن ترانه زودتر نشان داده شود؛ عدد منفی آن را دیرتر نشان می‌دهد
+Always show all tray icons	نمایش همیشگی همه نمادهای ناحیه اعلان
+Keep every icon on the dock instead of hiding any under ^	همه نمادها روی داک بمانند و زیر ^ پنهان نشوند
