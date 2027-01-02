@@ -856,3 +856,5 @@ Tabs that Alt+1, Alt+2… open; 0 is off	כרטיסיות שנפתחות עם Al
 Search key opens	מקש החיפוש פותח
 The Search tab, or the dock's own Search while the dock is on	את כרטיסיית החיפוש, או את החיפוש של תחנת העגינה כשהיא פועלת
 Dock	תחנת עגינה
+Lyrics timing	תזמון מילים
+Milliseconds to show lyrics earlier; negative shows them later	מילישניות להצגת המילים מוקדם יותר; ערך שלילי מציג מאוחר יותר

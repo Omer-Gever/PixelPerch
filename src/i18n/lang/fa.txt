@@ -855,3 +855,5 @@ Pin lyrics over maximised windows	سنجاق کردن متن آهنگ روی پ�
 Keep closed-island lyrics visible instead of shrinking to a thin line	متن ترانه را در جزیرهٔ بسته نمایش بده و آن را به خطی باریک تبدیل نکن
 Stay visible on notifications	هنگام اعلان‌ها قابل مشاهده بماند
 With Auto-hide on: keep the dock out while an app has an unread notification or flashes	با پنهان‌سازی خودکار روشن: تا وقتی برنامه‌ای اعلان خوانده‌نشده دارد یا چشمک می‌زند، داک بیرون بماند
+Lyrics timing	زمان‌بندی متن ترانه
+Milliseconds to show lyrics earlier; negative shows them later	چند میلی‌ثانیه متن ترانه زودتر نشان داده شود؛ عدد منفی آن را دیرتر نشان می‌دهد

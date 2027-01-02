@@ -855,3 +855,5 @@ Tabs that Alt+1, Alt+2… open; 0 is off	Alt+1, Alt+2…로 여는 탭 수, 0은
 Search key opens	검색 키가 여는 것
 The Search tab, or the dock's own Search while the dock is on	검색 탭 또는 독이 켜져 있을 때 독의 자체 검색
 Dock	독
+Lyrics timing	가사 타이밍
+Milliseconds to show lyrics earlier; negative shows them later	가사를 일찍 표시할 밀리초; 음수는 늦게 표시합니다

@@ -855,3 +855,5 @@ Tabs that Alt+1, Alt+2… open; 0 is off	用 Alt+1、Alt+2… 打开的标签页
 Search key opens	搜索快捷键打开
 The Search tab, or the dock's own Search while the dock is on	“搜索”标签页，或在程序坞开启时打开程序坞自己的搜索
 Dock	程序坞
+Lyrics timing	歌词校准
+Milliseconds to show lyrics earlier; negative shows them later	提前显示歌词的毫秒数；负数则延后显示
