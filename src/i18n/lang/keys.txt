@@ -29,6 +29,7 @@ Alt+Space
 Alt+Tab shows
 Alt+`
 Always
+Always show all tray icons
 Always show clock in fullscreen
 Animation speed
 Anime
@@ -273,6 +274,7 @@ Its level; a click opens the volume, the wheel over it turns it
 Its settings and history are gone too.
 Its settings are kept for the next time.
 Keep closed-island lyrics visible instead of shrinking to a thin line
+Keep every icon on the dock instead of hiding any under ^
 Keep on the shelf
 Keep password copies
 Keep pill
