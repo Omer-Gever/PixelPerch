@@ -888,6 +888,30 @@ Since 1.4.2:
   Widgets tab adds typed minutes on top of its list; it doesn't start them.
   Typed again they come up; past `OWN_MOST` the oldest goes. The list scrolls
   past four; only one's own have a ×. Still one countdown at a time.
+- **Missing tray icons** (#529, #540):
+  - Windows 10 has no `NotifyIconSettings`, so `known_icons` (`tray/settings.rs`)
+    reads the icons Explorer remembers from `IconStreams` and `PastIconsStream`.
+    They only say what to ask Explorer about, never what is on the dock
+    (`read_settings` stays `None` there). Explorer may write them late, so an app
+    that is new since then is only known once it speaks up.
+  - An icon with a GUID is asked about by that alone (`ask_by` in `held.rs`),
+    even when its number is kept too.
+  - One without a saved picture gets its program's (`fallback_icon`), until
+    its app sends one or Windows saves one (`expect_saved` in `store.rs`), even
+    when Windows' settings don't have the icon yet: `Finder::refresh` looks it
+    up again each time. Windows Security keeps its plain shield.
+  - An add for an icon we still have, which Windows' taskbar took, replaces ours
+    (`readd`): refused, an app started again would think it has no icon.
+    Messages are handled while Windows' taskbar is asked, so what they made of
+    the same icon meanwhile is newer and stays (`apply_forwarded`).
+  - One thread looks for what we missed (`look_for_held` in `host.rs`, its times
+    in `Schedule`). It is woken when Explorer's taskbar had come in front of ours
+    (`recheck_missing`), starts over when Explorer does, and ends before the tray
+    window does: whatever it does asks `stops` before each step.
+  - While ours stands behind on purpose (`TrayHost::aside`) no app is asked for
+    its icon, as the answer would go to Windows' taskbar. That waits until ours
+    is back (`deferred_ask`, `deferred_broadcast`). Ours is only moved with
+    `zorder` held, which is never held while anyone is asked.
 
 Waiting: #195 and #196 (a folder of your own pictures, and several wallpaper
 sections) are asked to be rebased on `main`. They were tested here on top of

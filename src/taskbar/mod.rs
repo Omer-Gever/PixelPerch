@@ -1188,7 +1188,9 @@ impl Host {
             explorer::rehide();
         }
         self.keep_ordinary();
-        if self.tray.as_ref().is_some_and(|t| t.ensure_first()) {
+        if let Some(t) = self.tray.as_ref().filter(|t| t.ensure_first()) {
+            // Icons added meanwhile went to Windows' taskbar only.
+            t.recheck_missing();
             self.bars.iter_mut().for_each(Bar::raise_again);
         }
         self.check_explorer();

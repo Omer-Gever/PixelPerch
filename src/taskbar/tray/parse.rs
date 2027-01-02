@@ -125,17 +125,17 @@ const OFF_STATE_MASK: usize = 284;
 const OFF_VERSION: usize = 800;
 const OFF_GUID: usize = 936;
 
-fn u32_at(b: &[u8], off: usize) -> Option<u32> {
+pub(super) fn u32_at(b: &[u8], off: usize) -> Option<u32> {
     Some(u32::from_le_bytes(b.get(off..off + 4)?.try_into().ok()?))
 }
 
-fn u128_at(b: &[u8], off: usize) -> Option<u128> {
+pub(super) fn u128_at(b: &[u8], off: usize) -> Option<u128> {
     Some(u128::from_le_bytes(b.get(off..off + 16)?.try_into().ok()?))
 }
 
 /// UTF-16 text of at most `max` characters, up to its terminator or the
 /// end of `b`.
-fn text_at(b: &[u8], off: usize, max: usize) -> String {
+pub(super) fn text_at(b: &[u8], off: usize, max: usize) -> String {
     let units: Vec<u16> = b
         .get(off..)
         .unwrap_or_default()

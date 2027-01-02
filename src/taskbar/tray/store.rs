@@ -1,5 +1,7 @@
 //! The icons apps have added, kept by Windows' own rules.
 
+use std::collections::VecDeque;
+
 use super::click::{VERSION_3, VERSION_4};
 use super::parse::{NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_STATE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY, NIM_SETFOCUS, NIM_SETVERSION, NIS_HIDDEN, TrayMsg};
 pub use super::parse::TrayId;
@@ -28,6 +30,9 @@ struct SnapshotBacked {
     tip: bool,
 }
 
+/// How many of the last changes are remembered.
+const RECENT: usize = 64;
+
 /// Every icon, in the order they were added.
 #[derive(Debug)]
 pub struct TrayStore<I> {
@@ -36,11 +41,16 @@ pub struct TrayStore<I> {
     adopted: Vec<TrayId>,
     /// Adopted icons still showing a saved `IconSnapshot` and/or `InitialTooltip`.
     snapshot_backed: Vec<SnapshotBacked>,
+    /// How many changes there have been.
+    rev: u64,
+    /// The last of them, the newest at the end: which icon, and the window it
+    /// went with when that is why it went.
+    recent: VecDeque<(TrayId, Option<u32>)>,
 }
 
 impl<I> Default for TrayStore<I> {
     fn default() -> Self {
-        TrayStore { icons: Vec::new(), adopted: Vec::new(), snapshot_backed: Vec::new() }
+        TrayStore { icons: Vec::new(), adopted: Vec::new(), snapshot_backed: Vec::new(), rev: 0, recent: VecDeque::new() }
     }
 }
 
@@ -50,16 +60,22 @@ impl<I: Clone> TrayStore<I> {
     pub fn apply(&mut self, m: &TrayMsg, icon: Option<I>, exe: &str) -> (bool, bool) {
         let id = m.id();
         let at = self.icons.iter().position(|t| t.id == id);
-        match (m.op, at) {
+        let done = match (m.op, at) {
             (NIM_ADD, None) => {
-                self.icons.push(TrayIcon { version: version_hint(m).unwrap_or(0), ..updated(blank(m, exe), m, icon) });
+                let new = added(blank(m, exe), m, icon);
+                self.mark_adopted(id, new.hwnd == 0);
+                self.icons.push(new);
                 (true, true)
             }
             (NIM_ADD, Some(i)) if self.adopted.contains(&id) => {
-                self.adopted.retain(|a| *a != id);
                 self.clear_snapshot_fields(id, m.flags);
-                // Its version was a guess; the app says it next, if it has one.
-                self.icons[i] = TrayIcon { version: version_hint(m).unwrap_or(0), ..updated(self.icons[i].clone(), m, icon) };
+                let mut old = self.icons[i].clone();
+                if old.exe.is_empty() {
+                    old.exe = exe.to_string();
+                }
+                let new = added(old, m, icon);
+                self.mark_adopted(id, new.hwnd == 0);
+                self.icons[i] = new;
                 (true, true)
             }
             (NIM_MODIFY, Some(i)) => {
@@ -79,6 +95,56 @@ impl<I: Clone> TrayStore<I> {
                 (true, false)
             }
             _ => (false, false),
+        };
+        // A version changes nothing on the dock, but the icon all the same.
+        if done.0 && m.op != NIM_SETFOCUS {
+            self.touch(id, None);
+        }
+        done
+    }
+
+    /// How many changes there have been: what `apply_forwarded` is told.
+    /// Pictures that only stand in until an app sends its own don't count.
+    pub fn rev(&self) -> u64 {
+        self.rev
+    }
+
+    fn touch(&mut self, id: TrayId, window_gone: Option<u32>) {
+        self.rev += 1;
+        if self.recent.len() == RECENT {
+            self.recent.pop_front();
+        }
+        self.recent.push_back((id, window_gone));
+    }
+
+    /// Whether the icon `m` is about was changed since `rev`. Others' changes
+    /// don't matter, nor does an icon that went with another window: its app was
+    /// started again, and `m` comes from the new one. With more changes than are
+    /// remembered it may have been.
+    fn touched_since(&self, m: &TrayMsg, rev: u64) -> bool {
+        let n = self.rev.saturating_sub(rev) as usize;
+        n > self.recent.len() || self.recent.iter().rev().take(n).any(|&(id, gone)| id == m.id() && gone.is_none_or(|h| h == m.hwnd))
+    }
+
+    /// Takes what `apply` refused and Windows' taskbar then took; whether
+    /// anything changed. Asking it takes a while, in which more messages come:
+    /// what they made of this icon since `before_rev` is newer and stays.
+    pub fn apply_forwarded(&mut self, m: &TrayMsg, icon: Option<I>, exe: &str, keep_icon: bool, before_rev: u64) -> bool {
+        if self.touched_since(m, before_rev) {
+            return false;
+        }
+        match m.op {
+            // Gone from ours with its old window, it is simply a new one.
+            NIM_ADD => self.readd(m, icon.clone(), exe, keep_icon) || self.apply(m, icon, exe).1,
+            NIM_MODIFY => self.take_missed(m, icon, exe),
+            NIM_DELETE => {
+                // Explorer dropped an icon we didn't hold: record the delete so
+                // an older in-flight modify can't bring it back.
+                self.touch(m.id(), None);
+                false
+            }
+            // Of an icon only Windows' taskbar knows.
+            _ => false,
         }
     }
 
@@ -94,8 +160,55 @@ impl<I: Clone> TrayStore<I> {
         }
         self.adopted.push(icon.id);
         self.snapshot_backed.push(SnapshotBacked { id: icon.id, icon: true, tip: true });
+        self.touch(icon.id, None);
         self.icons.push(icon);
         true
+    }
+
+    /// Fills in the program of an icon whose path wasn't known when it arrived.
+    pub fn fill_exe(&mut self, id: TrayId, exe: &str) -> bool {
+        if exe.is_empty() {
+            return false;
+        }
+        let Some(t) = self.icons.iter_mut().find(|t| t.id == id && t.exe.is_empty()) else {
+            return false;
+        };
+        t.exe = exe.to_string();
+        true
+    }
+
+    /// Takes an icon anew that we have and Windows' taskbar just took: its app
+    /// was started again (a GUID stays the same), or Explorer was. Refused, the
+    /// app would think it has no icon, and its old one here would be dead.
+    /// Whether we had it. With `keep_icon` its app did send a picture, which
+    /// couldn't be copied: the one it had stands in until there is another.
+    pub fn readd(&mut self, m: &TrayMsg, icon: Option<I>, exe: &str, keep_icon: bool) -> bool {
+        if m.op != NIM_ADD {
+            return false;
+        }
+        let id = m.id();
+        let Some(i) = self.icons.iter().position(|t| t.id == id) else { return false };
+        // A program that can't be read now is still the one it was.
+        let exe = if exe.is_empty() { self.icons[i].exe.clone() } else { exe.to_string() };
+        let stand_in = self.icons[i].icon.take().filter(|_| keep_icon);
+        self.icons[i] = added(blank(m, &exe), m, icon);
+        self.snapshot_backed.retain(|s| s.id != id);
+        if stand_in.is_some() && self.icons[i].icon.is_none() {
+            self.icons[i].icon = stand_in;
+            self.expect_saved(id);
+        }
+        self.mark_adopted(id, m.hwnd == 0);
+        self.touch(id, None);
+        true
+    }
+
+    /// Whether icon `id` counts as one its app hasn't added. An add that names
+    /// no window leaves it so: its clicks have nowhere to go until asked about.
+    fn mark_adopted(&mut self, id: TrayId, adopted: bool) {
+        self.adopted.retain(|a| *a != id);
+        if adopted {
+            self.adopted.push(id);
+        }
     }
 
     /// Takes an icon from a change to it, when Windows' taskbar knows the icon
@@ -116,6 +229,7 @@ impl<I: Clone> TrayStore<I> {
         self.adopted.push(id);
         let version = version_hint(m).unwrap_or(VERSION_3);
         self.icons.push(TrayIcon { version, ..updated(blank(m, exe), m, icon) });
+        self.touch(id, None);
         true
     }
 
@@ -173,9 +287,19 @@ impl<I: Clone> TrayStore<I> {
         true
     }
 
-    /// Adopted icons whose app hasn't said where their clicks go.
+    /// Icon `id` was filled with a stand-in: once Windows has saved its real
+    /// picture, `refresh_adopted` may put that in.
+    pub fn expect_saved(&mut self, id: TrayId) {
+        match self.snapshot_backed.iter_mut().find(|s| s.id == id) {
+            Some(s) => s.icon = true,
+            None => self.snapshot_backed.push(SnapshotBacked { id, icon: true, tip: false }),
+        }
+    }
+
+    /// Adopted icons whose app hasn't said where their clicks go: to which
+    /// window, and as what message.
     pub fn silent(&self) -> Vec<TrayId> {
-        self.icons.iter().filter(|t| t.callback == 0 && self.adopted.contains(&t.id)).map(|t| t.id).collect()
+        self.icons.iter().filter(|t| (t.callback == 0 || t.hwnd == 0) && self.adopted.contains(&t.id)).map(|t| t.id).collect()
     }
 
     /// The icons taken from Windows' taskbar that their apps haven't added
@@ -188,13 +312,12 @@ impl<I: Clone> TrayStore<I> {
     /// once it let go of them (Explorer removes its own icons, Bluetooth's
     /// say, without telling us); whether there were any.
     pub fn drop_adopted(&mut self, ids: &[TrayId]) -> bool {
-        let gone = |t: &TrayIcon<I>| ids.contains(&t.id) && self.adopted.contains(&t.id);
-        let before = self.icons.len();
-        let kept: Vec<TrayIcon<I>> = self.icons.iter().filter(|t| !gone(t)).cloned().collect();
-        self.icons = kept;
+        let gone: Vec<TrayId> = self.icons.iter().map(|t| t.id).filter(|id| ids.contains(id) && self.adopted.contains(id)).collect();
+        self.icons.retain(|t| !gone.contains(&t.id));
         self.adopted.retain(|a| !ids.contains(a));
         self.snapshot_backed.retain(|s| self.icons.iter().any(|t| t.id == s.id));
-        self.icons.len() != before
+        gone.iter().for_each(|&id| self.touch(id, None));
+        !gone.is_empty()
     }
 
     /// Drops the icons whose window isn't `alive`; whether there were any.
@@ -205,11 +328,12 @@ impl<I: Clone> TrayStore<I> {
 
     /// Drops the icons of a window that is gone; whether there were any.
     pub fn remove_window(&mut self, hwnd: u32) -> bool {
-        let before = self.icons.len();
+        let gone: Vec<TrayId> = self.icons.iter().filter(|t| t.hwnd == hwnd).map(|t| t.id).collect();
         self.icons.retain(|t| t.hwnd != hwnd);
         self.adopted.retain(|a| self.icons.iter().any(|t| t.id == *a));
         self.snapshot_backed.retain(|s| self.icons.iter().any(|t| t.id == s.id));
-        self.icons.len() != before
+        gone.iter().for_each(|&id| self.touch(id, Some(hwnd)));
+        !gone.is_empty()
     }
 }
 
@@ -223,6 +347,12 @@ fn version_hint(m: &TrayMsg) -> Option<u32> {
 /// The icon `m` is about, before any of its fields are known.
 fn blank<I>(m: &TrayMsg, exe: &str) -> TrayIcon<I> {
     TrayIcon { id: m.id(), hwnd: m.hwnd, uid: m.uid, callback: 0, icon: None, tip: String::new(), hidden: false, version: 0, exe: exe.to_string() }
+}
+
+/// `t` as its app adds it with `m`. Any version it had was a guess: the app
+/// says it next, if it has one.
+fn added<I>(t: TrayIcon<I>, m: &TrayMsg, icon: Option<I>) -> TrayIcon<I> {
+    TrayIcon { version: version_hint(m).unwrap_or(0), ..updated(t, m, icon) }
 }
 
 /// `t` with the fields `m` carries (each only under its flag).
@@ -431,6 +561,173 @@ mod tests {
     }
 
     #[test]
+    fn an_app_started_again_gets_its_old_icon_anew() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let add = |hwnd, flags, callback, version| parse_tray(&nid(0, 956, flags, hwnd, 1, callback, 3, "chat", 0, 0, version, Some(7))).unwrap();
+        s.apply(&parse_tray(&nid(0, 956, 4, 5, 1, 0, 0, "other", 0, 0, 0, None)).unwrap(), None, "y.exe");
+        s.apply(&add(1, 1 | 2 | 4, 0x401, 4), Some(3), "x.exe");
+        assert_eq!(s.apply(&add(2, 1, 0x402, 0), None, "x.exe"), (false, false), "only once Windows took it");
+        assert!(s.readd(&add(2, 1, 0x402, 0), None, "", false));
+        let t = &s.icons()[1];
+        assert_eq!((t.hwnd, t.callback, t.version, t.exe.as_str()), (2, 0x402, 0, "x.exe"), "in its place, its program still known");
+        assert_eq!((t.icon, t.tip.as_str()), (None, ""), "nothing is left of the old one");
+        assert!(s.adopted().is_empty() && s.icons().len() == 2);
+        // Only an add does it, and only for an icon that is here.
+        let change = parse_tray(&nid(1, 956, 4, 2, 1, 0, 0, "b", 0, 0, 0, Some(7))).unwrap();
+        let unknown = parse_tray(&nid(0, 956, 4, 9, 9, 0, 0, "c", 0, 0, 0, None)).unwrap();
+        assert!(!s.readd(&change, None, "x.exe", false) && !s.readd(&unknown, None, "x.exe", false));
+    }
+
+    #[test]
+    fn an_icon_added_anew_keeps_its_picture_only_when_the_new_one_was_lost() {
+        let id = TrayId::Guid(7);
+        let add = |hwnd, flags| parse_tray(&nid(0, 956, flags, hwnd, 1, 0x400 + hwnd, 3, "chat", 0, 0, 0, Some(7))).unwrap();
+        let hide = parse_tray(&nid(1, 956, NIF_STATE, 1, 1, 0, 0, "", 1, 1, 0, Some(7))).unwrap();
+        let v4 = parse_tray(&nid(4, 956, 0, 1, 1, 0, 0, "", 0, 0, 4, Some(7))).unwrap();
+        let again = |keep_icon| {
+            let mut s: TrayStore<u8> = TrayStore::default();
+            s.apply(&add(1, NIF_MESSAGE | NIF_ICON | NIF_TIP), Some(3), "x.exe");
+            s.apply(&hide, None, "");
+            s.apply(&v4, None, "");
+            let rev = s.rev();
+            assert!(s.apply_forwarded(&add(2, NIF_MESSAGE), None, "x.exe", keep_icon, rev));
+            let t = &s.icons()[0];
+            assert_eq!((t.hwnd, t.callback, t.version, t.tip.as_str(), t.hidden), (2, 0x402, 0, "", false), "all else is new");
+            s
+        };
+        let sent_none = again(false);
+        assert_eq!((sent_none.icons()[0].icon, sent_none.snapshot_backed()), (None, vec![]));
+        let mut lost = again(true);
+        assert_eq!((lost.icons()[0].icon, lost.snapshot_backed()), (Some(3), vec![id]));
+        assert!(lost.refresh_adopted(id, Some(5), None), "one Windows saves goes before it");
+        assert_eq!(lost.icons()[0].icon, Some(5));
+    }
+
+    #[test]
+    fn what_came_while_windows_was_asked_is_not_undone() {
+        let msg = |op, hwnd, uid, tip: &str| parse_tray(&nid(op, 956, NIF_TIP, hwnd, uid, 0, 0, tip, 0, 0, if op == NIM_SETVERSION { 4 } else { 0 }, None)).unwrap();
+        let (add, other) = (msg(0, 1, 1, "again"), msg(0, 2, 1, "other"));
+        let id = add.id();
+        let start = || {
+            let mut s: TrayStore<u8> = TrayStore::default();
+            s.apply(&msg(0, 1, 1, "first"), None, "x.exe");
+            assert_eq!(s.apply(&add, None, "x.exe"), (false, false));
+            let rev = s.rev();
+            (s, rev)
+        };
+        // Deleted meanwhile: it doesn't come back.
+        let (mut s, rev) = start();
+        s.apply(&msg(2, 1, 1, ""), None, "");
+        assert!(!s.apply_forwarded(&add, None, "x.exe", false, rev) && s.icons().is_empty());
+        // Changed, or given its version.
+        let (mut s, rev) = start();
+        s.apply(&msg(1, 1, 1, "newer"), None, "");
+        assert!(!s.apply_forwarded(&add, None, "x.exe", false, rev));
+        assert_eq!(s.icons()[0].tip, "newer");
+        let (mut s, rev) = start();
+        s.apply(&msg(4, 1, 1, ""), None, "");
+        assert!(!s.apply_forwarded(&add, None, "x.exe", false, rev));
+        assert_eq!(s.icons()[0].version, 4);
+        // Another app's message, or a picture that only stands in, is no reason.
+        let (mut s, rev) = start();
+        s.apply(&other, None, "y.exe");
+        assert!(s.fill(id, 9));
+        assert!(s.apply_forwarded(&add, None, "x.exe", false, rev));
+        assert_eq!((s.icons()[0].tip.as_str(), s.icons()[0].icon), ("again", None));
+        // More than is remembered: then it may have been this one.
+        let (mut s, rev) = start();
+        s.apply(&other, None, "y.exe");
+        (0..RECENT).for_each(|_| assert!(s.apply(&msg(1, 2, 1, "b"), None, "").0));
+        assert!(!s.apply_forwarded(&add, None, "x.exe", false, rev));
+    }
+
+    #[test]
+    fn a_change_to_an_unknown_icon_is_not_taken_once_it_was_added_or_deleted() {
+        let msg = |op, tip: &str| parse_tray(&nid(op, 956, NIF_TIP, 1, 1, 0, 0, tip, 0, 0, 0, None)).unwrap();
+        let change = msg(1, "older");
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let rev = s.rev();
+        assert!(!s.apply(&change, None, "").0);
+        s.apply(&msg(0, "newer"), None, "x.exe");
+        assert!(!s.apply_forwarded(&change, None, "x.exe", false, rev));
+        assert_eq!(s.icons()[0].tip, "newer");
+        s.apply(&msg(2, ""), None, "");
+        assert!(!s.apply_forwarded(&change, None, "x.exe", false, rev) && s.icons().is_empty());
+        let rev = s.rev();
+        assert!(s.apply_forwarded(&change, None, "x.exe", false, rev), "nothing came in between");
+    }
+
+    #[test]
+    fn an_app_started_again_is_added_though_its_old_window_went_meanwhile() {
+        let add = |hwnd| parse_tray(&nid(0, 956, NIF_MESSAGE, hwnd, 1, 0x401, 0, "", 0, 0, 0, Some(7))).unwrap();
+        let mut s: TrayStore<u8> = TrayStore::default();
+        s.apply(&add(1), None, "x.exe");
+        assert!(!s.apply(&add(2), None, "x.exe").0);
+        let rev = s.rev();
+        assert!(s.remove_window(1));
+        assert!(s.apply_forwarded(&add(2), None, "x.exe", false, rev));
+        assert_eq!((s.icons().len(), s.icons()[0].hwnd), (1, 2));
+        // The window that added it is the one that went: nothing is left.
+        assert!(!s.apply(&add(2), None, "x.exe").0);
+        let rev = s.rev();
+        assert!(s.remove_window(2));
+        assert!(!s.apply_forwarded(&add(2), None, "x.exe", false, rev) && s.icons().is_empty());
+    }
+
+    #[test]
+    fn an_icon_added_anew_keeps_no_saved_picture_or_mark() {
+        let id = TrayId::Guid(7);
+        let mut s: TrayStore<u8> = TrayStore::default();
+        s.adopt(TrayIcon { id, hwnd: 0, uid: 0, callback: 0, icon: Some(1), tip: "old".into(), hidden: false, version: 3, exe: "x.exe".into() });
+        let add = |hwnd| parse_tray(&nid(0, 956, NIF_MESSAGE, hwnd, 1, 0x401, 0, "", 0, 0, 0, Some(7))).unwrap();
+        assert!(s.readd(&add(0), None, "x.exe", false));
+        assert!(s.snapshot_backed().is_empty());
+        assert_eq!(s.silent(), [id], "without a window it is still asked about");
+        assert!(s.readd(&add(4), None, "x.exe", false));
+        assert!(s.silent().is_empty() && s.adopted().is_empty());
+    }
+
+    #[test]
+    fn an_add_that_names_no_window_leaves_the_icon_to_be_asked_about() {
+        let id = TrayId::Guid(7);
+        let add = |hwnd| parse_tray(&nid(0, 956, NIF_MESSAGE, hwnd, 1, 0x401, 0, "", 0, 0, 0, Some(7))).unwrap();
+        let mut s: TrayStore<u8> = TrayStore::default();
+        assert_eq!(s.apply(&add(0), None, "x.exe"), (true, true));
+        assert_eq!((s.silent(), s.adopted()), (vec![id], vec![(id, 0, 1)]));
+        // The same again changes nothing about that; one with its window does.
+        s.apply(&add(0), None, "x.exe");
+        assert_eq!(s.silent(), [id]);
+        s.apply(&add(4), None, "x.exe");
+        assert!(s.silent().is_empty() && s.adopted().is_empty());
+        assert_eq!((s.icons().len(), s.icons()[0].hwnd), (1, 4));
+    }
+
+    #[test]
+    fn a_taken_icons_unknown_program_is_learnt_when_its_app_adds_it() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let held = |uid, exe: &str| TrayIcon { id: TrayId::Window(1, uid), hwnd: 1, uid, callback: 0, icon: None, tip: String::new(), hidden: false, version: 3, exe: exe.into() };
+        s.adopt(held(1, ""));
+        s.adopt(held(2, "known.exe"));
+        for uid in [1, 2] {
+            s.apply(&parse_tray(&nid(0, 956, 1, 1, uid, 0x401, 0, "", 0, 0, 0, None)).unwrap(), None, "x.exe");
+        }
+        assert_eq!(s.icons().iter().map(|t| t.exe.as_str()).collect::<Vec<_>>(), ["x.exe", "known.exe"]);
+    }
+
+    #[test]
+    fn a_stand_in_picture_gives_way_to_the_one_windows_saves_later() {
+        let id = TrayId::Window(1, 1);
+        let mut s: TrayStore<u8> = TrayStore::default();
+        s.take_missed(&parse_tray(&nid(1, 956, NIF_TIP, 1, 1, 0, 0, "live", 0, 0, 0, None)).unwrap(), None, "x.exe");
+        assert!(s.fill(id, 1));
+        s.expect_saved(id);
+        assert!(s.refresh_adopted(id, Some(2), Some("saved".into())));
+        assert_eq!((s.icons()[0].icon, s.icons()[0].tip.as_str()), (Some(2), "live"), "its tip came from its app");
+        s.apply(&parse_tray(&nid(1, 956, NIF_ICON, 1, 1, 0, 9, "", 0, 0, 0, None)).unwrap(), Some(9), "");
+        assert!(!s.refresh_adopted(id, Some(3), None) && s.icons()[0].icon == Some(9));
+    }
+
+    #[test]
     fn a_snapshot_adopted_icon_refreshes_until_its_app_sends_a_picture() {
         let id = TrayId::Window(1, 1);
         let held = TrayIcon { id, hwnd: 1, uid: 1, callback: 0, icon: Some(1), tip: "offline".into(), hidden: false, version: 3, exe: "qq.exe".into() };
@@ -476,5 +773,32 @@ mod tests {
         assert_eq!(s.snapshot_backed(), vec![id]);
         assert!(s.refresh_adopted(id, Some(2), Some("stale".into())));
         assert_eq!((s.icons()[0].icon, s.icons()[0].tip.as_str()), (Some(2), "live tip"));
+    }
+
+    #[test]
+    fn a_forwarded_delete_keeps_an_older_modify_from_bringing_an_icon_back() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let modify = parse_tray(&nid(1, 956, NIF_ICON | NIF_TIP, 1, 1, 0, 5, "live", 0, 0, 0, None)).unwrap();
+        let del = parse_tray(&nid(2, 956, 0, 1, 1, 0, 0, "", 0, 0, 0, None)).unwrap();
+        let before_modify = s.rev();
+        assert!(!s.apply(&modify, Some(5), "").0);
+        // While Explorer answers the modify, a nested delete arrives and Explorer accepts it.
+        let before_del = s.rev();
+        assert!(!s.apply(&del, None, "").0);
+        assert!(!s.apply_forwarded(&del, None, "", false, before_del));
+        // Now the outer modify returns from Explorer: must not resurrect the deleted icon.
+        assert!(!s.apply_forwarded(&modify, Some(5), "x.exe", false, before_modify));
+        assert!(s.icons().is_empty());
+    }
+
+    #[test]
+    fn a_missing_program_is_filled_once_windows_settings_have_it() {
+        let mut s: TrayStore<u8> = TrayStore::default();
+        let add = parse_tray(&nid(0, 956, 0x20, 0, 0, 0, 0, "", 0, 0, 0, Some(7))).unwrap();
+        assert_eq!(s.apply(&add, None, ""), (true, true));
+        assert!(!s.fill_exe(TrayId::Guid(7), ""));
+        assert!(s.fill_exe(TrayId::Guid(7), r"C:\Apps\chat.exe"));
+        assert!(!s.fill_exe(TrayId::Guid(7), r"C:\Other\other.exe"), "a known program stays");
+        assert_eq!(s.icons()[0].exe, r"C:\Apps\chat.exe");
     }
 }
