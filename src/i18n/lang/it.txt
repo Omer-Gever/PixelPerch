@@ -1,4 +1,10 @@
-# Italian (Italiano) — PixelPerch
+# PixelPerch translations: Italiano (Italian) (it)
+#
+# One entry per line: the English text, exactly as in keys.txt, then ONE TAB, then the translation.
+# Keep every {} : a number or a name goes there. You may move it within the sentence,
+# or write {0}, {1}... to put the values in another order.
+# Lines starting with # are comments. Text with no line here shows in English.
+# Don't translate PixelPerch, Windows, or names of other products.
 +{} background	+{} in background
 +{} more	+{} altri
 0 min	0 min
@@ -154,6 +160,7 @@ Disk Management	Gestione disco
 Display	Schermo
 Do not disturb	Non disturbare
 Do you like PixelPerch?	Ti piace PixelPerch?
+Dock	Dock
 Down and up beside the icon, every second	Download e upload accanto all'icona, ogni secondo
 Drag all	Trascina tutto
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Trascina su un'area o clicca una finestra  ·  Invio cattura tutto  ·  Esc
@@ -240,6 +247,7 @@ How quickly the island opens and closes	Quanto rapidamente l'isola si apre e si 
 How thick the dock is	Spessore della dock
 How thick the line is over maximised windows	Spessore della linea sopra le finestre ingrandite
 IME mode	Modalità IME
+Icon alignment	Allineamento delle icone
 Icon size	Dimensione icone
 Icon zoom	Zoom icone
 Icons by the clock	Icone accanto all'orologio
@@ -296,6 +304,7 @@ Light under the pointer	Bagliore sotto il puntatore
 Line on Show desktop	Linea su Mostra desktop
 Links	Link
 Live captions	Sottotitoli in tempo reale
+Live window preview	Anteprima dal vivo della finestra
 Loading controls…	Caricamento controlli…
 Local Security Policy	Criteri di sicurezza locali
 Local account	Account locale
@@ -425,6 +434,7 @@ Office took too long	Office ha impiegato troppo tempo
 Older days go at the next start or the next day	I giorni più vecchi vengono rimossi al prossimo avvio o il giorno seguente
 On	Attivo
 On GitHub, every hour; they are installed when you say so	Su GitHub, ogni ora; vengono installati quando decidi tu
+On a dock at the bottom or top: in the middle, or from the left	Su una dock in basso o in alto: al centro o da sinistra
 On the closed island, between the cover and the bars	Sull'isola chiusa, tra la copertina e le barre
 On the island, 10 minutes before each one starts	Sull'isola, 10 minuti prima dell'inizio di ciascuno
 On the left, under “Settings for my calendars”, pick a calendar.	A sinistra, sotto «Impostazioni dei miei calendari», scegli un calendario.
@@ -449,8 +459,8 @@ Open island key	Tasto apertura isola
 Open network	Rete aperta
 Open width	Larghezza aperta
 Open {}	Apri {}
+Opens Search from any app	Apre la ricerca da qualsiasi app
 Opens or closes the island from any app	Apre o chiude l'isola da qualsiasi app
-Opens the Search tab from any app	Apre la scheda Cerca da qualsiasi app
 Opens with a click; drop files on it to delete them	Si apre con un clic; trascinaci file per eliminarli
 Or copy a website's link or a program's path, then press Paste link.	Oppure copia il link di un sito o il percorso di un programma, poi premi Incolla link.
 Other screen	Altro schermo
@@ -544,6 +554,7 @@ Screenshot taken	Screenshot acquisito
 Scroll over the dock to turn the volume	Scorri sulla dock per regolare il volume
 Search	Cerca
 Search key	Tasto cerca
+Search key opens	Il tasto di ricerca apre
 Search on the dock	Cerca sulla dock
 Search opens	Cerca apre
 Search the web for “{}”	Cerca sul web «{}»
@@ -566,6 +577,7 @@ Show it	Mostra
 Show notch	Mostra notch
 Show notifications	Mostra notifiche
 Show the current line on the closed island while playing	Mostra la riga corrente sull'isola chiusa durante la riproduzione
+Show the full window while hovering over its dock preview	Mostra la finestra intera quando il puntatore è sulla sua anteprima nella dock
 Show tray icon	Mostra icona nell'area di notifica
 Showers	Rovesci
 Shown beside the time; Windows means your short date	Mostrata accanto all'ora; Windows usa la tua data breve
@@ -603,11 +615,14 @@ Sticky keys	Tasti permanenti
 Sticky keys aren't available	Tasti permanenti non disponibili
 Stopped; the rest wasn't converted	Interrotto; il resto non è stato convertito
 Storage	Archiviazione
+Studio effects	Effetti Studio
 Sunset	Tramonto
 Support PixelPerch	Supporta PixelPerch
 Synced lyrics	Testi sincronizzati
 System properties	Proprietà di sistema
+Tab keys	Tasti delle schede
 Tabs	Schede
+Tabs that Alt+1, Alt+2… open; 0 is off	Schede aperte da Alt+1, Alt+2…; 0 disattiva
 Task Manager	Gestione attività
 Task Manager order	Ordine Gestione attività
 Task Manager rows	Righe Gestione attività
@@ -632,6 +647,7 @@ That picture couldn't be written	Impossibile salvare quell'immagine
 That time is over	Quell'orario è già passato
 The AI apps on this PC are all in the AI tab.	Tutte le app IA su questo PC sono già nella scheda IA.
 The AI tab is full: hide one to add another.	La scheda IA è piena: nascondine una per aggiungerne un'altra.
+The Search tab, or the dock's own Search while the dock is on	La scheda Cerca, oppure la ricerca della dock quando la dock è attiva
 The Windows logo in your accent colour, or in Windows' blue	Il logo Windows nel tuo colore principale o nel blu di Windows
 The backup couldn't be restored. Nothing was changed.	Impossibile ripristinare il backup. Nessuna modifica applicata.
 The backup couldn't be saved.	Impossibile salvare il backup.
