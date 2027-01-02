@@ -9,25 +9,15 @@
 +{} more	+{} mais
 0 min	0 min
 1 event	1 evento
-1 year	1 ano
-2 weeks	2 semanas
-2 years	2 anos
-3 months	3 meses
 7 days	7 dias
 A note before events	Um aviso antes dos eventos
 A thin strip at the end of the dock	Uma faixa fina no fim do dock
+AI	IA
 About this PC	Sobre este PC
 Accent colour	Cor de destaque
 Accessibility	Acessibilidade
-Account settings	Configurações da conta
 Activation	Ativação
-Add a reminder, e.g. Meeting 15:30	Adicione um lembrete, ex.: Reunião 15:30
-Add a task, e.g. Pay rent friday	Adicione uma tarefa, ex.: Pagar o aluguel 18:00
 Add a time, like 6pm or tomorrow	Adicione um horário, como 18:00
-Add your own	Adicionar os seus
-admin	admin
-AI	IA
-AI apps on this PC, a website, or any program	Apps de IA neste PC, um site ou qualquer programa
 Airplane mode	Modo avião
 All	Tudo
 All apps	Todos os aplicativos
@@ -35,41 +25,55 @@ All day	Dia inteiro
 Allow it in Windows Settings › Privacy & security › Notifications	Permita em Configurações do Windows › Privacidade e segurança › Notificações
 Alt+`	Alt+`
 Alt+Space	Alt+Espaço
-Alt+Tab shows	O Alt+Tab mostra
 Always	Sempre
-Always show clock in fullscreen	Sempre mostrar o relógio em tela cheia
 Animation speed	Velocidade da animação
 Anime	Anime
 App	Aplicativo
 Appearance	Aparência
-Apps	Aplicativos
 Apps listed in the Task Manager tab	Aplicativos listados na guia Gerenciador de Tarefas
-Apps not kept	Apps excluídos do histórico
 Apps on each screen	Aplicativos em cada tela
-Apps show up here once they play something.	Os apps aparecem aqui quando tocam algo.
 Apps, Windows settings and your files, by name	Aplicativos, configurações do Windows e seus arquivos, por nome
 Area	Área
-Assistants	Assistentes
 Auto	Automático
 Auto-hide	Ocultar automaticamente
-Automatic	Automático
-Back	Voltar
 Background	Tela de fundo
-Backup	Backup
-Battery on the dock	Bateria no dock
 Battery opens	A bateria abre
 Behaviour	Comportamento
 Black	Preto
 Bluetooth	Bluetooth
 Bluetooth and devices	Bluetooth e dispositivos
 Bluetooth devices	Dispositivos Bluetooth
-Bluetooth devices disconnecting	Dispositivos Bluetooth desconectando
 Bluetooth is off	O Bluetooth está desativado
 Bottom	Inferior
 Brightness	Brilho
-Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Built-in screen	Tela integrada
+Click	Clique
+Click here to give it a star on GitHub	Clique aqui para dar uma estrela no GitHub
+Click here to rate it in the Microsoft Store	Clique aqui para avaliar na Microsoft Store
+Ctrl+Shift+Space	Ctrl+Shift+Espaço
+Cut	Recortar
+Device Manager	Gerenciador de Dispositivos
+Disk Management	Gerenciamento de Disco
+Do you like PixelPerch?	Você gosta do PixelPerch?
+Empty Recycle Bin	Esvaziar Lixeira
+Environment variables	Variáveis de ambiente
+Group Policy	Política de Grupo
+Hover	Passar o ponteiro
+Local Security Policy	Política de Segurança Local
+Network connections	Conexões de rede
+Open island	Abrir a ilha
+Open island key	Tecla para abrir a ilha
+Opens or closes the island from any app	Abre ou fecha a ilha a partir de qualquer aplicativo
+Opens with a click; drop files on it to delete them	Abre com um clique; solte arquivos nela para excluí-los
+Paste	Colar
+Point at the closed island, or click it	Aponte para a ilha fechada ou clique nela
+Power plans	Planos de energia
+Programs and Features	Programas e Recursos
+Recycle Bin	Lixeira
+Screen {}	Tela {}
+Brightness can't be changed on this screen	Não é possível mudar o brilho desta tela
 Busy	Ocupado
+CPU	CPU
 Calendar	Calendário
 Calm	Calma
 Camera	Câmera
@@ -77,7 +81,6 @@ Can't be read	Não pode ser lido
 Cancel	Cancelar
 Caps Lock	Caps Lock
 Cast	Transmitir
-Centred	Centralizado
 Change	Alterar
 Changing…	Alterando…
 Check for updates	Verificar atualizações
@@ -87,14 +90,8 @@ City	Cidade
 Clear	Limpar
 Clear all	Limpar tudo
 Clear all?	Limpar tudo?
-Clear sky	Céu limpo
 Clear unpinned?	Limpar não fixados?
 Clear?	Limpar?
-Click	Clique
-Click here to give it a star on GitHub	Clique aqui para dar uma estrela no GitHub
-Click here to rate it in the Microsoft Store	Clique aqui para avaliar na Microsoft Store
-Click one to show or hide it in the AI tab	Clique em um assistente para exibi-lo ou ocultá-lo na guia IA
-Click to add	Clique para adicionar
 Clicking an item also pastes it where you were typing	Clicar em um item também o cola onde você estava digitando
 Clipboard	Área de transferência
 Clipboard history	Histórico da área de transferência
@@ -102,22 +99,19 @@ Clipboard history, screenshots and wallpapers	Histórico da área de transferên
 Clipboard settings	Configurações da área de transferência
 Clock	Relógio
 Clock on the dock	Relógio no dock
-Clock size	Tamanho do relógio
-Clock while music plays	Relógio enquanto toca música
 Close	Fechar
 Close after leaving	Fechar ao sair
 Close all windows	Fechar todas as janelas
 Close window	Fechar janela
 Closed corners	Cantos (fechada)
 Closed height	Altura (fechada)
+Clock size	Tamanho do relógio
 Closed width	Largura (fechada)
 Closing…	Fechando…
-Cloud storage	Armazenamento em nuvem
 Cloudy	Nublado
 Color filters	Filtros de cor
 Colors	Cores
 Colours of the island	Cores da ilha
-Compact status icons	Ícones de estado compactos
 Connect	Conectar
 Connected	Conectado
 Connected, secured	Conectado, protegida
@@ -136,12 +130,10 @@ Couldn't keep a copy of your own wallpaper, so nothing was changed	Não foi poss
 Couldn't save the picture	Não foi possível salvar a imagem
 Couldn't save the picture: {}	Não foi possível salvar a imagem: {}
 Counts an app's new notifications on its icon	Conta as novas notificações de um aplicativo no ícone dele
-CPU	CPU
 Ctrl+Print Screen	Ctrl+Print Screen
 Ctrl+Shift+S	Ctrl+Shift+S
-Ctrl+Shift+Space	Ctrl+Shift+Espaço
 Ctrl+Space	Ctrl+Espaço
-Cut	Recortar
+DISK	DISCO
 Daily	Diário
 Data & about	Dados e sobre
 Data folder	Pasta de dados
@@ -152,16 +144,8 @@ Day and month	Dia e mês
 Default apps	Aplicativos padrão
 Delete it?	Excluir?
 Delete settings and history too	Excluir também configurações e histórico
-Desktop PCs only	Só PCs de mesa
-Device Manager	Gerenciador de Dispositivos
 Disconnect	Desconectar
-Disconnected	Desconectado
-DISK	DISCO
-Disk Management	Gerenciamento de Disco
 Display	Tela
-Do not disturb	Não perturbe
-Do you like PixelPerch?	Você gosta do PixelPerch?
-Down and up beside the icon, every second	Download e upload ao lado do ícone, a cada segundo
 Drag all	Arrastar tudo
 Drag over an area, or click a window  ·  Enter takes everything  ·  Esc	Arraste sobre uma área ou clique em uma janela  ·  Enter captura tudo  ·  Esc
 Drive {}	Unidade {}
@@ -172,24 +156,16 @@ Drop pictures, videos or documents here	Solte imagens, vídeos ou documentos aqu
 Duplicate	Duplicar
 Dynamic Island and dock	Dynamic Island e dock
 Empty pill	Pílula vazia
-Empty Recycle Bin	Esvaziar Lixeira
 End	Finalizar
-End task	Finalizar tarefa
 Energy saver	Economia de energia
 Enter opens  ·  Ctrl+Enter shows the folder  ·  Esc closes	Enter abre  ·  Ctrl+Enter mostra a pasta  ·  Esc fecha
-Environment variables	Variáveis de ambiente
 Events from the calendars you use	Eventos dos calendários que você usa
 Every screen	Todas as telas
-Everything that changed in each version	Tudo o que mudou em cada versão
-Export	Exportar
 Extend	Estender
 Fetched from LRCLIB using only the song title and artist	Obtida do LRCLIB usando só o título e o artista da música
 File shelf	Prateleira de arquivos
 Files	Arquivos
-Find an app	Encontrar um app
 Find “Calendar Subscription URL” (or a project's “Project calendar feed”).	Encontre “URL de assinatura do calendário” (ou o “Feed do calendário do projeto” de um projeto).
-Fit	Ajustar
-Fitted to its apps, or along the whole edge like Windows' taskbar	Ajustado aos apps ou por toda a borda, como a barra de tarefas do Windows
 Floating	Flutuante
 Floating shape only	Só na forma flutuante
 Fog	Neblina
@@ -204,11 +180,8 @@ Force end	Forçar fim
 Forest	Floresta
 Found 1 event in {} ✓	1 evento encontrado em {} ✓
 Found {} events in {} ✓	{} eventos encontrados em {} ✓
-Frequent	Frequentes
 From the section you switch "Daily" on for in the Wallpapers tab	Da seção em que você ativa "Diário" na guia Papéis de parede
-From the top	No topo
-Full over maximised windows	Largura total sobre janelas maximizadas
-Full width	Largura total
+GPU	GPU
 Game Mode	Modo de Jogo
 Games and videos get the whole screen	Jogos e vídeos ficam com a tela inteira
 Gap from edge	Margem da borda
@@ -219,26 +192,18 @@ Getting today's pictures…	Buscando as imagens de hoje…
 Ghibli	Ghibli
 GitHub couldn't be asked	Não foi possível consultar o GitHub
 Glass	Vidro
-Good afternoon, {}	Boa tarde, {}
-Good evening, {}	Boa noite, {}
-Good morning, {}	Bom dia, {}
 Google Calendar, Outlook or Todoist, by their secret link	Google Calendar, Outlook ou Todoist, pelo link secreto
-GPU	GPU
 Graphite	Grafite
-Group Policy	Política de Grupo
 Hang from the edge like the notch, or float above it	Preso à borda como o notch, ou flutuando acima dela
 Hanging	Suspensa
 Hanging joins the top edge like a laptop notch	Suspensa se une à borda superior como o notch de um notebook
 Heavy rain	Chuva forte
-Hibernate	Hibernar
-Hidden	Oculta
 Hidden (password). Click to copy it again.	Oculto (senha). Clique para copiar de novo.
 Hidden on screen and encrypted for your Windows account	Ocultas na tela e criptografadas para sua conta do Windows
 Hide in fullscreen	Ocultar em tela cheia
 Hide the dock	Ocultar o dock
 Hides Windows' taskbar while on. Right-click the dock for Show Windows taskbar.	Oculta a barra de tarefas do Windows enquanto ativado. Clique com o botão direito no dock para Mostrar barra de tarefas do Windows.
 Hold it down and drag	Mantenha pressionado e arraste
-Hover	Passar o ponteiro
 How fast the dock moves	A rapidez com que o dock se move
 How large the app icons are	O tamanho dos ícones dos aplicativos
 How long the pointer rests before it opens	Quanto tempo o ponteiro fica parado antes de abrir
@@ -248,11 +213,8 @@ How thick the dock is	A espessura do dock
 How thick the line is over maximised windows	A espessura da linha sobre janelas maximizadas
 Icon size	Tamanho dos ícones
 Icon zoom	Zoom dos ícones
-Icons by the clock	Ícones ao lado do relógio
 Icons grow under the pointer	Os ícones crescem sob o ponteiro
-Icons on a side dock	Ícones em um dock lateral
 Images	Imagens
-IME mode	Modo IME
 In Explorer and on the desktop; arrow keys go on, Space or Esc closes	No Explorador e na área de trabalho; as setas avançam, Espaço ou Esc fecha
 In {} days	Em {} dias
 Install	Instalar
@@ -261,68 +223,48 @@ Install update	Instalar atualização
 Installed apps	Aplicativos instalados
 Installing. Windows asks for your permission for notifications…	Instalando. O Windows pede sua permissão para notificações…
 Installing…	Instalando…
-Into another format	Para outro formato
 Into Word it needs Office or LibreOffice	Para Word, precisa do Office ou LibreOffice
+Into another format	Para outro formato
 Island	Ilha
 Island in the music's colour	Ilha na cor da música
 It couldn't be put in that folder: {}	Não foi possível colocar nessa pasta: {}
 It couldn't be saved	Não foi possível salvar a captura
 It couldn't be started: {}	Não foi possível iniciar: {}
-It is in the AI tab already.	Este assistente já está na guia IA.
 It is in {}	Está em {}
-It opens PixelPerch's Start, and Win+S its Search, where chosen above	Ela abre o Iniciar do PixelPerch, e Win+S a pesquisa dele, onde escolhido acima
 It starts with Windows, for this account only.	Ele inicia com o Windows, só nesta conta.
 It stays on your PC. Off in Settings, Tabs.	Os dados ficam no seu PC. Desative o registro em Configurações › Guias.
 Items to keep	Itens a manter
-Its icon and percentage	O ícone e a porcentagem
-Its level; a click opens the volume, the wheel over it turns it	Mostra o volume; um clique o abre e a roda sobre ele o ajusta
 Its settings and history are gone too.	As configurações e o histórico também foram apagados.
 Its settings are kept for the next time.	As configurações ficam guardadas para a próxima vez.
-Keep closed-island lyrics visible instead of shrinking to a thin line	A ilha fechada continua mostrando a letra em vez de se reduzir a uma linha fina
 Keep on the shelf	Manter na prateleira
 Keep password copies	Guardar cópias de senhas
 Keep pill	Manter pílula
-Keep room for the island	Reservar espaço para a ilha
-Keep screen time	Guardar o tempo de tela
 Keep what you copy	Guardar o que você copia
-Keeps the clock pill visible even when a fullscreen app is open	Mantém a pílula do relógio visível mesmo em tela cheia
 Kept in the Tools tab	Guardado na guia Ferramentas
-Keyboard language	Idioma do teclado
 Language	Idioma
 Language and region	Idioma e região
 Last: {}	Última: {}
 Last: {} · {}	Última: {} · {}
 Left	Esquerda
-Length	Comprimento
-Less space between the status icons, without smaller icons	Menos espaço entre os ícones de estado, sem reduzir seu tamanho
 LibreOffice couldn't convert that file	O LibreOffice não conseguiu converter esse arquivo
 LibreOffice isn't there any more	O LibreOffice não está mais instalado
 LibreOffice took too long	O LibreOffice demorou demais
 Light	Claro
-Light under the pointer	Luz sob o ponteiro
-Line on Show desktop	Linha no Mostrar área de trabalho
 Links	Links
 Live captions	Legenda ao vivo
 Loading controls…	Carregando controles…
-Local account	Conta local
-Local Security Policy	Política de Segurança Local
 Location	Localização
-Lock	Bloquear
 Lock screen	Tela de bloqueio
 Look for updates	Procurar atualizações
-Looking for apps on this PC…	Procurando apps neste PC…
 Looking outside…	Olhando lá fora…
 Looking…	Procurando…
 Looking… Windows may ask for your location first	Procurando… O Windows pode pedir sua localização antes
 Lower shows more of what is behind the island and the dock	Mais baixa mostra mais do que está atrás da ilha e do dock
 Lyrics and colours while something plays	Letras e cores enquanto algo toca
-Lyrics on closed island	Letras na ilha fechada
-Lyrics timing	Sincronização da letra
 Magnifier	Lupa
 Main screen	Tela principal
 Make it…	Converter em…
 Make them… (one PDF for all)	Converter em… (um PDF para todas)
-Maximised and snapped windows stop below it	Janelas maximizadas e encaixadas ficam abaixo dela
 Measuring…	Medindo…
 Memory	Memória
 Microphone	Microfone
@@ -330,43 +272,33 @@ Microphone in use	Microfone em uso
 Microphone is muted	O microfone está mudo
 Microphone mute	Microfone mudo
 Microphone on the dock	Microfone no dock
-Microsoft account	Conta da Microsoft
 Middle-click closes an app	O clique do meio fecha um app
-Milliseconds to show lyrics earlier; negative shows them later	Milissegundos para mostrar a letra antes; negativo mostra depois
-min	min
 Minimal	Minimalista
 Mirror Windows notifications in the island	Espelhar as notificações do Windows na ilha
 Mobile hotspot	Hotspot móvel
 Mobile hotspot isn't available on this connection	O hotspot móvel não está disponível nesta conexão
-Mono	Cinza
 Mono audio	Áudio mono
-Month	Mês
+More Bluetooth settings	Mais configurações de Bluetooth
+More Wi-Fi settings	Mais configurações de Wi-Fi
 More accessibility settings	Mais configurações de acessibilidade
 More apps	Mais aplicativos
-More Bluetooth settings	Mais configurações de Bluetooth
 More display settings	Mais configurações de tela
 More files	Mais arquivos
-More Wi-Fi settings	Mais configurações de Wi-Fi
 Mostly clear	Céu quase limpo
 Mouse	Mouse
 Move	Mover
-Move to front	Mover para o início
 Multitasking	Multitarefa
 Music	Música
 Muted	Mudo
 Muted apps	Aplicativos silenciados
-My Microsoft account	Minha conta da Microsoft
+NET	REDE
+NPU	NPU
 Narrator	Narrador
 Nature	Natureza
 Nearby sharing	Compartilhamento por proximidade
-Needs a password: opening Windows' Wi-Fi list	Requer senha: abrindo a lista de Wi-Fi do Windows
 Needs Office or LibreOffice (free)	Precisa do Office ou LibreOffice (gratuito)
-NET	REDE
+Needs a password: opening Windows' Wi-Fi list	Requer senha: abrindo a lista de Wi-Fi do Windows
 Network and internet	Rede e Internet
-Network connections	Conexões de rede
-Network on the dock	Rede no dock
-Network speed always shown	Velocidade da rede sempre visível
-Never	Nunca
 New note	Nova nota
 New notifications drop down from the island	Novas notificações descem da ilha
 New notifications from your apps show up here	Novas notificações dos seus aplicativos aparecem aqui
@@ -375,10 +307,7 @@ Next to the original, which is unchanged	Ao lado do original, que não é altera
 Next: {}	Próximo: {}
 Night light	Luz noturna
 Night light can't be changed on this Windows build	Não é possível mudar a Luz noturna nesta versão do Windows
-No AI apps found on this PC.	Nenhum app de IA encontrado neste PC.
-No app has an icon there now.	Nenhum app tem um ícone ali agora.
-No app is playing sound	Nenhum aplicativo está tocando som
-No app matches	Nenhum app corresponde
+No Wi-Fi adapter	Sem adaptador Wi-Fi
 No lyrics for this track	Sem letra para esta faixa
 No matches	Nenhum resultado
 No more fit	Não cabe mais
@@ -388,23 +317,19 @@ No paired devices	Nenhum dispositivo emparelhado
 No place by that name	Nenhum lugar com esse nome
 No screenshot	Falha na captura
 No sound device	Nenhum dispositivo de som
-No Wi-Fi adapter	Sem adaptador Wi-Fi
 No wireless displays found	Nenhuma tela sem fio encontrada
 None. Use the bell-off button on a notification to mute its app.	Nenhum. Use o botão de sino cortado em uma notificação para silenciar o aplicativo.
-None. Use the button on a clipboard item to skip its app.	Nenhum. Para excluir um app do histórico, use o botão de um dos itens copiados dele na área de transferência.
 Normal	Normal
 Not adjustable on this screen	Não ajustável nesta tela
 Not all converted	Nem tudo foi convertido
 Not available	Não disponível
-Not connected	Não conectado
 Not converted	Não convertido
 Not converted: {}	Não convertido: {}
 Not converted: {} and {} more	Não convertidos: {} e mais {}
-not on this PC yet	ainda não está neste PC
 Not read yet	Ainda não lido
+Not set up	Não configurado
 Not saved. PixelPerch can't write to its folder: {}	Não foi salvo. O PixelPerch não consegue gravar na pasta dele: {}
 Not saved. There is a mistake in config.toml.	Não foi salvo. Há um erro no config.toml.
-Not set up	Não configurado
 Not supported on this Windows build	Sem suporte nesta versão do Windows
 Not there now	Não está mais lá
 Notch	Notch
@@ -414,7 +339,6 @@ Nothing copied yet	Nada copiado ainda
 Nothing counted here yet	Ainda não há tempo de tela registrado
 Nothing on this day	Nada neste dia
 Nothing playing	Nada tocando
-Nothing to do	Nada a fazer
 Notification access is off	O acesso às notificações está desativado
 Notifications	Notificações
 Notifications aren't set up: {}. You can do it later in the Notifications tab.	Notificações não configuradas: {}. Você pode fazer isso depois na guia Notificações.
@@ -423,21 +347,15 @@ Notifications in the island	Notificações na ilha
 Notifications need your permission	As notificações precisam da sua permissão
 Notifications: not set up yet: see the Notifications tab	Notificações: ainda não configuradas: veja a guia Notificações
 Notifications: set up	Notificações: configuradas
-now	agora
-NPU	NPU
 Ocean	Oceano
 Of the words in the island, the dock and Settings	Dos textos da ilha, do dock e das Configurações
 Off	Desativado
-Off: it opens a new window, as on Windows' taskbar	Desligado: ele abre uma nova janela, como na barra de tarefas do Windows
 Off: nothing is counted. It never leaves your PC.	Ao desativar a guia, o tempo de tela deixa de ser registrado. Os dados ficam no seu PC.
-Off: the Windows key still opens Start	Desligado: a tecla Windows continua abrindo o Iniciar
 Office couldn't be started	Não foi possível iniciar o Office
 Office couldn't convert that file	O Office não conseguiu converter esse arquivo
 Office took too long	O Office demorou demais
-Older days go at the next start or the next day	Depois disso, é apagado ao reiniciar ou no outro dia
 On	Ativado
 On GitHub, every hour; they are installed when you say so	No GitHub, a cada hora; são instaladas quando você quiser
-On the closed island, between the cover and the bars	Na ilha fechada, entre a capa e as barras
 On the island, 10 minutes before each one starts	Na ilha, 10 minutos antes de cada um começar
 On the left, under “Settings for my calendars”, pick a calendar.	À esquerda, em “Configurações das minhas agendas”, escolha uma agenda.
 One moment	Um momento
@@ -447,85 +365,58 @@ Only read: PixelPerch never changes your calendar.	Somente leitura: o PixelPerch
 Only that screen's	Só os daquela tela
 Opacity	Opacidade
 Open	Abrir
+Open Google Calendar's settings with the button below.	Abra as configurações do Google Calendar com o botão abaixo.
+Open Outlook's shared calendar settings with the button below.	Abra as configurações de calendário compartilhado do Outlook com o botão abaixo.
+Open PixelPerch when you sign in	Abrir o PixelPerch ao entrar
+Open Todoist's integration settings with the button below.	Abra as configurações de integrações do Todoist com o botão abaixo.
 Open after hovering	Abrir ao passar o ponteiro
 Open config file	Abrir arquivo de configuração
 Open corners	Cantos (aberta)
 Open data folder	Abrir pasta de dados
-Open Google Calendar's settings with the button below.	Abra as configurações do Google Calendar com o botão abaixo.
 Open height	Altura (aberta)
-Open island	Abrir a ilha
-Open island key	Tecla para abrir a ilha
-Open network	Rede aberta
-Open Outlook's shared calendar settings with the button below.	Abra as configurações de calendário compartilhado do Outlook com o botão abaixo.
-Open PixelPerch when you sign in	Abrir o PixelPerch ao entrar
-Open Todoist's integration settings with the button below.	Abra as configurações de integrações do Todoist com o botão abaixo.
 Open width	Largura (aberta)
 Open {}	Abrir {}
-Opens or closes the island from any app	Abre ou fecha a ilha a partir de qualquer aplicativo
 Opens the Search tab from any app	Abre a guia Pesquisar de qualquer aplicativo
-Opens with a click; drop files on it to delete them	Abre com um clique; solte arquivos nela para excluí-los
-Or copy a website's link or a program's path, then press Paste link.	Ou copie o link de um site ou o caminho de um programa e pressione Colar link.
-Other screen	Outra tela
 Over maximised windows	Sobre janelas maximizadas
+PC screen only	Somente tela do PC
 Paired	Emparelhado
 Partly cloudy	Parcialmente nublado
-Paste	Colar
 Paste link	Colar link
 Paste on click	Colar ao clicar
 Pause notch	Pausar notch
 Paused	Pausado
-PC screen only	Somente tela do PC
 Permission wasn't given	A permissão não foi concedida
-permission wasn't given	a permissão não foi concedida
 Photos	Fotos
 Pick an area or a window, from any app	Escolha uma área ou janela, em qualquer aplicativo
-Pin lyrics	Fixar letra
-Pin lyrics over maximised windows	Fixar a letra sobre janelas maximizadas
-Pin to Start	Fixar no Iniciar
 Pin to taskbar	Fixar na barra de tarefas
-Pinned	Fixados
 Pinned items are always kept	Itens fixados são sempre mantidos
+PixelPerch Settings	Configurações do PixelPerch
+PixelPerch Setup	Instalação do PixelPerch
 PixelPerch is removed	O PixelPerch foi removido
 PixelPerch is running	O PixelPerch está em execução
 PixelPerch is still in use: {}	O PixelPerch ainda está em uso: {}
 PixelPerch is still running and couldn't be closed: {}	O PixelPerch ainda está em execução e não pôde ser fechado: {}
 PixelPerch isn't in that folder any more	O PixelPerch não está mais nessa pasta
 PixelPerch needs Windows 11, or Windows 10 version 2004 or later.	O PixelPerch requer o Windows 11 ou o Windows 10 versão 2004 ou posterior.
-PixelPerch Settings	Configurações do PixelPerch
-PixelPerch Setup	Instalação do PixelPerch
 PixelPerch's controls on the island, or Windows' quick settings	Os controles do PixelPerch na ilha ou as configurações rápidas do Windows
 PixelPerch's own dock	O dock do próprio PixelPerch
-PixelPerch's own has live windows gliding past, the chosen one large	No do PixelPerch as janelas passam deslizando ao vivo, a escolhida em tamanho grande
-PixelPerch's own has your pins, all apps, your account and power	O do PixelPerch tem seus fixados, todos os aplicativos, sua conta e o desligamento
-PixelPerch's own keeps its history apart from the island's	A do PixelPerch guarda o histórico separado do da ilha
-Player doesn't report progress	O player não informa o progresso
-Player to follow	Player preferido
-Point at the closed island, or click it	Aponte para a ilha fechada ou clique nela
-Pop up when Windows' banners are off	Mostrar avisos mesmo sem banners do Windows
 Popup time	Tempo dos pop-ups
 Popups	Pop-ups
 Power and battery	Energia e bateria
-Power plans	Planos de energia
 Press Enter to save	Pressione Enter para salvar
 Preview files with Space	Visualizar arquivos com Espaço
 Printers and scanners	Impressoras e scanners
 Privacy and security	Privacidade e segurança
-Programs and Features	Programas e Recursos
 Project	Projetar
 Project page	Página do projeto
 Push the pointer against the edge to bring the dock back	Empurre o ponteiro contra a borda para trazer o dock de volta
 Quick	Rápida
 Quick Controls	Controles rápidos
-Quick settings	Configurações rápidas
-Quick settings button	Botão de configurações rápidas
 Quit	Sair
-Rain	Chuva
 RAM	RAM
-Ready to paste; each one is saved in your Screenshots folder too	Prontas para colar; cada uma também é salva na sua pasta Capturas de Tela
+Rain	Chuva
 Recent	Recentes
-Recently added	Adicionados recentemente
 Recovery	Recuperação
-Recycle Bin	Lixeira
 Reminder	Lembrete
 Remote Desktop	Área de Trabalho Remota
 Remove	Remover
@@ -534,31 +425,56 @@ Remove PixelPerch from this PC?	Remover o PixelPerch deste PC?
 Removing. Windows may ask for your permission…	Removendo. O Windows pode pedir sua permissão…
 Rest the pointer on the island at the top of the screen to open it. It starts with Windows; that and everything else is in its Settings.	Pare o ponteiro sobre a ilha no topo da tela para abri-la. Ela inicia com o Windows; isso e todo o resto está nas Configurações dela.
 Restart	Reiniciar
-Restore	Restaurar
-Restore and restart	Restaurar e reiniciar
 Right	Direita
-Right-click an app to pin it here	Clique com o botão direito em um aplicativo para fixá-lo aqui
 Rose	Rosa
-Run as administrator	Executar como administrador
-Same as before	Igual a antes
 Same as Windows	Igual ao Windows
 Saved as {}	Salvo como {}
 Saved just now	Salvo agora mesmo
 Saved {} ago	Salvo há {}
-Saved. Anyone who has the file can read the notes in it.	Salvo. Quem tiver o arquivo pode ler as notas que estão nele.
 Say Yes when Windows asks	Diga Sim quando o Windows perguntar
 Screen	Tela
 Screen time	Tempo de tela
-Screen {}	Tela {}
 Screens	Telas
 Screenshot	Captura de tela
 Screenshot key	Tecla de captura
 Screenshot taken	Captura feita
-Scroll over the dock to turn the volume	Role sobre o dock para mudar o volume
 Search	Pesquisar
 Search key	Tecla de pesquisa
 Search on the dock	Pesquisa no dock
+Recently added	Adicionados recentemente
+Account settings	Configurações da conta
+Alt+Tab shows	O Alt+Tab mostra
+Apps	Aplicativos
+Cloud storage	Armazenamento em nuvem
+Good afternoon, {}	Boa tarde, {}
+Good evening, {}	Boa noite, {}
+Good morning, {}	Bom dia, {}
+Hibernate	Hibernar
+It opens PixelPerch's Start, and Win+S its Search, where chosen above	Ela abre o Iniciar do PixelPerch, e Win+S a pesquisa dele, onde escolhido acima
+Local account	Conta local
+Lock	Bloquear
+Microsoft account	Conta da Microsoft
+Move to front	Mover para o início
+My Microsoft account	Minha conta da Microsoft
+Pin to Start	Fixar no Iniciar
+PixelPerch's own has live windows gliding past, the chosen one large	No do PixelPerch as janelas passam deslizando ao vivo, a escolhida em tamanho grande
+PixelPerch's own has your pins, all apps, your account and power	O do PixelPerch tem seus fixados, todos os aplicativos, sua conta e o desligamento
+PixelPerch's own keeps its history apart from the island's	A do PixelPerch guarda o histórico separado do da ilha
+Right-click an app to pin it here	Clique com o botão direito em um aplicativo para fixá-lo aqui
+Run as administrator	Executar como administrador
 Search opens	A pesquisa abre
+Show in folder	Mostrar na pasta
+Shut down	Desligar
+Sign out	Sair
+Sleep	Suspender
+Start opens	O Iniciar abre
+The button beside Start	O botão ao lado do Iniciar
+Uninstall	Desinstalar
+Unpin from Start	Desafixar do Iniciar
+View account	Ver conta
+View my benefits	Ver meus benefícios
+What you open here is kept for next time	O que você abrir aqui fica guardado para a próxima vez
+With the Windows key too	Também com a tecla Windows
 Search the web for “{}”	Pesquisar “{}” na web
 Second screen only	Somente segunda tela
 Secured	Protegida
@@ -568,56 +484,41 @@ Setting up	Configurando
 Settings	Configurações
 Settings and clipboard history live here	As configurações e o histórico da área de transferência ficam aqui
 Settings error	Erro nas configurações
-Settings, notes, tasks and reminders in one file	Configurações, notas, tarefas e lembretes em um só arquivo
 Shape	Forma
+Show Windows taskbar	Mostrar barra de tarefas do Windows
+Show Windows' taskbar	Mostrar a barra de tarefas do Windows
 Show desktop	Mostrar área de trabalho
 Show hidden icons	Mostrar ícones ocultos
-Show in folder	Mostrar na pasta
 Show it	Mostrar
 Show notch	Mostrar notch
 Show notifications	Mostrar notificações
-Show the current line on the closed island while playing	Mostrar a linha atual na ilha fechada durante a reprodução
 Show tray icon	Mostrar ícone da bandeja
-Show Windows taskbar	Mostrar barra de tarefas do Windows
-Show Windows' taskbar	Mostrar a barra de tarefas do Windows
 Showers	Pancadas de chuva
 Shown beside the time; Windows means your short date	Aparece ao lado da hora; Windows é a sua data curta
-Shown when you have more than one; a click switches	Aparece se houver vários idiomas do teclado. Clique para mudar de idioma
 Shows when it's muted or in use; a click opens its settings	Aparece se o microfone estiver em uso ou sem som. Clique para abrir as configurações dele
 Shrink to a thin line so it never covers tabs	Encolher para uma linha fina e nunca cobrir abas
-Shut down	Desligar
 Side	Lado
-Sign out	Sair
 Sign-in options	Opções de entrada
 Size	Tamanho
-Sleep	Suspender
 Snow	Neve
 Solid when closed	Opaca quando fechada
 Some files are still in use: {}	Alguns arquivos ainda estão em uso: {}
-Song title on the closed island	Título da música na ilha fechada
 Sound	Som
 Sound devices	Dispositivos de som
-Sound on the dock	Som no dock
 Sound output	Saída de som
 Space	Espaço
 Space between an island dock and the screen edge	Espaço entre um dock em ilha e a borda da tela
 Speakers	Alto-falantes
 Start	Iniciar
-Start at the top and add below, or centred along the side	Começar no topo e adicionar embaixo, ou centralizar ao longo da lateral
-Start button	Botão Iniciar
-Start on the dock	Iniciar no dock
-Start opens	O Iniciar abre
 Start settings	Configurações de Iniciar
 Start with Windows	Iniciar com o Windows
 Startup apps	Aplicativos de inicialização
 Startup, updates and where the island shows	Inicialização, atualizações e onde a ilha aparece
-Stay visible on notifications	Manter visível com notificações
 Sticky keys	Teclas de aderência
 Sticky keys aren't available	Teclas de aderência não disponíveis
 Stopped; the rest wasn't converted	Parado; o resto não foi convertido
 Storage	Armazenamento
 Sunset	Pôr do sol
-Support PixelPerch	Apoiar o PixelPerch
 Synced lyrics	Letras sincronizadas
 System properties	Propriedades do sistema
 Tabs	Guias
@@ -630,6 +531,7 @@ Tasks	Tarefas
 Temperature	Temperatura
 Text	Texto
 Text size	Tamanho do texto
+That PDF can't be read	Não é possível ler esse PDF
 That calendar is here already.	Esse calendário já está aqui.
 That device can only be connected from Windows' Bluetooth settings	Esse dispositivo só pode ser conectado pelas configurações de Bluetooth do Windows
 That didn't work	Não funcionou
@@ -640,36 +542,23 @@ That folder can't be written to	Não é possível gravar nessa pasta
 That isn't a calendar link: copy the link first, then press Paste link.	Isso não é um link de calendário: copie o link primeiro e pressione Colar link.
 That kind of file can't be converted	Esse tipo de arquivo não pode ser convertido
 That link gives a web page, not a calendar: copy the secret (iCal) address.	Esse link leva a uma página da web, não a um calendário: copie o endereço secreto (iCal).
-That PDF can't be read	Não é possível ler esse PDF
 That picture couldn't be written	Não foi possível gravar essa imagem
 That time is over	Esse horário já passou
-The AI apps on this PC are all in the AI tab.	Todos os apps de IA deste PC já estão na guia IA.
-The AI tab is full: hide one to add another.	A guia IA está cheia. Oculte um assistente para adicionar outro.
-The backup couldn't be restored. Nothing was changed.	Não foi possível restaurar o backup. Nada foi alterado.
-The backup couldn't be saved.	Não foi possível salvar o backup.
-The button beside Start	O botão ao lado do Iniciar
-The clipboard has no link or program path.	A área de transferência não tem um link nem caminho de programa.
-The closed island stays a thin line; hover it to see the music	A ilha fechada continua uma linha fina; passe o ponteiro para ver a música
 The dock sits in the middle of this edge	O dock fica no meio desta borda
 The last ones show here	Suas capturas recentes aparecem aqui
-The light square behind the icon you point at	O quadrado claro atrás do ícone apontado
 The link didn't answer: check the internet connection, or copy it again.	O link não respondeu: verifique a conexão com a internet ou copie-o de novo.
 The notch already shows the time when nothing is playing	O notch já mostra a hora quando nada está tocando
-The one playing	Player ativo
 The picture service didn't answer	O serviço de imagens não respondeu
 The shelf is full	A prateleira está cheia
 The update couldn't be put in place. Nothing has changed.	Não foi possível aplicar a atualização. Nada foi alterado.
 The update is being fetched again	A atualização está sendo baixada de novo
 The weather service didn't answer	O serviço de clima não respondeu
 The window couldn't be opened.	Não foi possível abrir a janela.
-The Windows logo in your accent colour, or in Windows' blue	O logotipo do Windows na sua cor de destaque ou no azul do Windows
-Their copies stay out of the history	O que você copiar desses apps não aparecerá no histórico.
 Theme	Tema
 Theme, shape and size of the island	Tema, forma e tamanho da ilha
 Themes	Temas
 Themes without an accent of their own use it, and follow when it changes	Temas sem destaque próprio usam essa cor e a acompanham quando muda
 Then go to another folder or app and drag them out again	Depois vá a outra pasta ou aplicativo e arraste-os para fora
-there is no app to update	não há aplicativo para atualizar
 There is no room for the pictures	Não há espaço para as imagens
 There is no room to work in	Não foi possível criar a pasta temporária
 There is no update	Não há atualização
@@ -677,18 +566,14 @@ There is no wallpaper of your own to go back to	Não há um papel de parede seu 
 These never pop up	As notificações desses apps não aparecem como pop-ups na ilha
 Thin line	Linha fina
 Thin line thickness	Espessura da linha fina
-Thin line while music plays	Linha fina enquanto toca música
 This file can't be made into that format	Este arquivo não pode ser convertido nesse formato
 This file can't be read: {}	Não é possível ler este arquivo: {}
 This file couldn't be converted	Não foi possível converter este arquivo
 This file isn't whole ({} names)	Este arquivo está incompleto ({} nomes)
-This is no PixelPerch backup, or it is damaged.	Este não é um backup do PixelPerch, ou está danificado.
 This is PixelPerch {}	Este é o PixelPerch {}
 This is the newest	Esta é a versão mais recente
 This needs Microsoft Office or LibreOffice	Isso requer o Microsoft Office ou o LibreOffice
-This replaces your settings, notes, tasks and reminders.	Isto substitui suas configurações, notas, tarefas e lembretes.
 Thunderstorm	Tempestade
-Ticked ones stay on the dock, the others go under ^	Os marcados ficam no dock, os outros vão para ^
 Time's up	Tempo esgotado
 Timer	Temporizador
 To drag out again anywhere	Para arrastar de novo para qualquer lugar
@@ -696,30 +581,23 @@ To {}  ·  {}%	Para {}  ·  {}%
 Today	Hoje
 Today {} to {}	Hoje de {} a {}
 Today's	De hoje
-Todo	Tarefas
 Tomorrow	Amanhã
 Tools	Ferramentas
 Top	Superior
 Touchpad	Touchpad
 Town or city	Cidade ou município
-Tray icons	Ícones da bandeja
 Troubleshoot	Solução de problemas
 Try again	Tentar novamente
 Try another word, or another tab	Tente outra palavra ou outra guia
 Turn auto-hide off	Desativar ocultar automaticamente
 Turn auto-hide on	Ativar ocultar automaticamente
-Turn off an app's banners in Windows to see it only here	Desative os banners do app no Windows para ver os avisos só na ilha
 Turn on location for desktop apps to see networks	Ative a localização para aplicativos da área de trabalho para ver redes
-Turn on PixelPerch's taskbar to choose them here.	Ative a barra de tarefas do PixelPerch para escolhê-los aqui.
 Turn on the color filter shortcut in Settings once	Ative o atalho do filtro de cor nas Configurações uma vez
 Type your town to see it here	Digite sua cidade para vê-la aqui
 Typing	Digitação
-under 1 min	menos de 1 min
-Under the record: the apps' icons, without their names	Sob o disco: os ícones dos apps, sem os nomes
 Under “Publish a calendar”, pick a calendar and “Can view all details”, then Publish.	Em “Publicar um calendário”, escolha um calendário e “Pode exibir todos os detalhes”, depois Publicar.
-Uninstall	Desinstalar
+Under the record: the apps' icons, without their names	Sob o disco: os ícones dos apps, sem os nomes
 Unknown title	Título desconhecido
-Unpin from Start	Desafixar do Iniciar
 Unpin from taskbar	Desafixar da barra de tarefas
 Unread badges	Selos de não lidas
 Until {}	Até {}
@@ -731,51 +609,36 @@ Updated	Atualizado
 Updates	Atualizações
 Updates come from the Microsoft Store	As atualizações vêm da Microsoft Store
 Use PixelPerch's taskbar	Usar a barra de tarefas do PixelPerch
+VPN	VPN
 Version {}	Versão {}
-View account	Ver conta
-View my benefits	Ver meus benefícios
 Violet	Violeta
 Voice access	Acesso por voz
 Volume	Volume
 Volume mixer	Mixer de volume
-Volume per app	Volume por aplicativo
-Volume with the wheel	Volume com a roda do mouse
-Volume, Wi-Fi and more in one click	Volume, Wi-Fi e mais em um clique
-VPN	VPN
 Wait for this one first	Aguarde este terminar
 Wallpaper	Papel de parede
 Wallpapers	Papéis de parede
 Weather	Clima
-Website	Site
-Weekday	Dia da semana
 What drops down from the island	O que desce da ilha
 What the closed island shows	O que a ilha fechada mostra
 What you copy, kept for later	O que você copia, guardado para depois
-What you open here is kept for next time	O que você abrir aqui fica guardado para a próxima vez
-What's new	Novidades
 Whatever you start shows up here	O que você tocar aparece aqui
-When a network connects or disconnects	Quando uma rede se conecta ou se desconecta
 When nothing is playing	Quando nada está tocando
-When several apps have music, the island shows this one	Quando vários apps tocam música, a ilha mostra o player escolhido
 Where PixelPerch goes	Onde o PixelPerch fica
 Where things are kept, and the version	Onde as coisas ficam guardadas e a versão
-Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Se um teclado chinês, japonês ou coreano digita seus próprios caracteres ou inglês
-Which assistants the AI tab shows	Quais assistentes a guia IA mostra
 Which monitor shows the island	Qual monitor mostra a ilha
-Which one?	Qual deles?
 Which tabs the open island has, and their keys	Quais guias a ilha aberta tem e suas teclas
 While something plays	Enquanto algo toca
 Wi-Fi	Wi-Fi
 Wi-Fi is off	O Wi-Fi está desativado
-Wi-Fi or cable; a click shows how fast it is	Wi-Fi ou cabo. Clique para ver a velocidade da rede
-Wider while music plays, with the title and artist beside the cover	Mais larga enquanto toca música, com o título e o artista ao lado da capa
 Widgets	Widgets
 Windows	Windows
+Windows Security	Segurança do Windows
+Windows Update	Windows Update
 Windows accent colour	Cor de destaque do Windows
 Windows asks for your permission once	O Windows pede sua permissão uma vez
 Windows asks once; PixelPerch then restarts	O Windows pergunta uma vez; depois o PixelPerch reinicia
 Windows behind don't show through; music colours still do	As janelas atrás não aparecem; as cores da música, sim
-Windows blue	Azul do Windows
 Windows can't read that picture	O Windows não consegue ler essa imagem
 Windows couldn't join {}	O Windows não conseguiu se conectar a {}
 Windows couldn't list Wi-Fi networks	O Windows não conseguiu listar as redes Wi-Fi
@@ -786,42 +649,39 @@ Windows didn't take the certificate	O Windows não aceitou o certificado
 Windows didn't take the picture	O Windows não aceitou a imagem
 Windows didn't turn {} on	O Windows não ativou {}
 Windows features	Recursos do Windows
-Windows go under the dock	Janelas passam sob o dock
 Windows has no support for this file's format	O Windows não dá suporte ao formato deste arquivo
 Windows hasn't found your Bluetooth devices. If its own Bluetooth page keeps searching too, Windows can look for the problem.	O Windows não encontrou seus dispositivos Bluetooth. Se a própria página de Bluetooth dele também continuar procurando, o Windows pode procurar o problema.
 Windows kept {} on	O Windows manteve {} ativado
 Windows notifications in the island	Notificações do Windows na ilha
 Windows refused the change	O Windows recusou a alteração
 Windows refused the change ({})	O Windows recusou a alteração ({})
-Windows Security	Segurança do Windows
 Windows tool	Ferramenta do Windows
-Windows Update	Windows Update
 Windows' folder wasn't found	A pasta do Windows não foi encontrada
 Windows' picture support is missing	O suporte a imagens do Windows está ausente
 Windows' search isn't running, so files are left out	A pesquisa do Windows não está em execução, então os arquivos ficam de fora
-Wired	Cabo
-With Auto-hide off: maximised windows fill the screen	Com Ocultar automaticamente desativado: janelas maximizadas ocupam a tela inteira
 With Auto-hide on	Com Ocultar automaticamente ativado
-With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Com Ocultar automaticamente ativado: mantém o dock visível enquanto um aplicativo tiver notificações não lidas ou piscar
 With more than one screen	Com mais de uma tela
-With the Windows key too	Também com a tecla Windows
-Without it, right-click the island for Settings and Quit	Sem ele, clique com o botão direito na ilha para Configurações e Sair
-Without it, the strip lights up only under the pointer	Sem ela, a faixa só se acende sob o ponteiro
 Working on it…	Trabalhando nisso…
 Write something down…	Anote algo…
 W{}	S{}
-Year	Ano
 Yesterday	Ontem
 You're all caught up	Você está em dia
 Your calendars	Seus calendários
 Your info	Suas informações
 Your {} minute timer	Seu temporizador de {} minutos
 Yours	Seu
+admin	admin
+min	min
+not on this PC yet	ainda não está neste PC
+now	agora
+permission wasn't given	a permissão não foi concedida
+there is no app to update	não há aplicativo para atualizar
+under 1 min	menos de 1 min
+{} PDFs	{} PDFs
 {} a day	{} por dia
 {} bytes	{} bytes
 {} days ago	Há {} dias
 {} documents	{} documentos
-{} done	{} concluídas
 {} events	{} eventos
 {} files saved	{} arquivos salvos
 {} free	{} livres
@@ -833,17 +693,157 @@ Yours	Seu
 {} min	{} min
 {} more, scroll here	Mais {}, role aqui
 {} on the shelf	{} na prateleira
-{} PDFs	{} PDFs
 {} pictures	{} imagens
 {} presentations	{} apresentações
 {} sound files	{} arquivos de som
 {} spreadsheets	{} planilhas
 {} videos	{} vídeos
 {} — {} windows	{} — {} janelas
-{}% less	{}% a menos
-{}% more	{}% a mais
 {}, feels like {}	{}, sensação de {}
 {}: open the island and click Update	{}: abra a ilha e clique em Atualizar
 {}d	{}d
 {}h	{}h
 {}m	{}min
+Open network	Rede aberta
+Clear sky	Céu limpo
+Thin line while music plays	Linha fina enquanto toca música
+The closed island stays a thin line; hover it to see the music	A ilha fechada continua uma linha fina; passe o ponteiro para ver a música
+Song title on the closed island	Título da música na ilha fechada
+Wider while music plays, with the title and artist beside the cover	Mais larga enquanto toca música, com o título e o artista ao lado da capa
+Windows go under the dock	Janelas passam sob o dock
+With Auto-hide off: maximised windows fill the screen	Com Ocultar automaticamente desativado: janelas maximizadas ocupam a tela inteira
+Line on Show desktop	Linha no Mostrar área de trabalho
+Without it, the strip lights up only under the pointer	Sem ela, a faixa só se acende sob o ponteiro
+Volume with the wheel	Volume com a roda do mouse
+Scroll over the dock to turn the volume	Role sobre o dock para mudar o volume
+End task	Finalizar tarefa
+Keyboard language	Idioma do teclado
+Shown when you have more than one; a click switches	Aparece se houver vários idiomas do teclado. Clique para mudar de idioma
+Start button	Botão Iniciar
+The Windows logo in your accent colour, or in Windows' blue	O logotipo do Windows na sua cor de destaque ou no azul do Windows
+Windows blue	Azul do Windows
+Keep room for the island	Reservar espaço para a ilha
+Maximised and snapped windows stop below it	Janelas maximizadas e encaixadas ficam abaixo dela
+Volume per app	Volume por aplicativo
+No app is playing sound	Nenhum aplicativo está tocando som
+Length	Comprimento
+Fitted to its apps, or along the whole edge like Windows' taskbar	Ajustado aos apps ou por toda a borda, como a barra de tarefas do Windows
+Fit	Ajustar
+Full width	Largura total
+Full over maximised windows	Largura total sobre janelas maximizadas
+Network on the dock	Rede no dock
+Wi-Fi or cable; a click shows how fast it is	Wi-Fi ou cabo. Clique para ver a velocidade da rede
+Network speed always shown	Velocidade da rede sempre visível
+Down and up beside the icon, every second	Download e upload ao lado do ícone, a cada segundo
+Sound on the dock	Som no dock
+Its level; a click opens the volume, the wheel over it turns it	Mostra o volume; um clique o abre e a roda sobre ele o ajusta
+Battery on the dock	Bateria no dock
+Its icon and percentage	O ícone e a porcentagem
+Quick settings	Configurações rápidas
+Wired	Cabo
+Not connected	Não conectado
+Mono	Cinza
+Quick settings button	Botão de configurações rápidas
+Never	Nunca
+Add a reminder, e.g. Meeting 15:30	Adicione um lembrete, ex.: Reunião 15:30
+Volume, Wi-Fi and more in one click	Volume, Wi-Fi e mais em um clique
+Desktop PCs only	Só PCs de mesa
+Find an app	Encontrar um app
+No app matches	Nenhum app corresponde
+Apps not kept	Apps excluídos do histórico
+Their copies stay out of the history	O que você copiar desses apps não aparecerá no histórico.
+None. Use the button on a clipboard item to skip its app.	Nenhum. Para excluir um app do histórico, use o botão de um dos itens copiados dele na área de transferência.
+Ready to paste; each one is saved in your Screenshots folder too	Prontas para colar; cada uma também é salva na sua pasta Capturas de Tela
+Without it, right-click the island for Settings and Quit	Sem ele, clique com o botão direito na ilha para Configurações e Sair
+AI apps on this PC, a website, or any program	Apps de IA neste PC, um site ou qualquer programa
+Add a task, e.g. Pay rent friday	Adicione uma tarefa, ex.: Pagar o aluguel 18:00
+Add your own	Adicionar os seus
+Apps show up here once they play something.	Os apps aparecem aqui quando tocam algo.
+Assistants	Assistentes
+Automatic	Automático
+Click one to show or hide it in the AI tab	Clique em um assistente para exibi-lo ou ocultá-lo na guia IA
+Click to add	Clique para adicionar
+It is in the AI tab already.	Este assistente já está na guia IA.
+Looking for apps on this PC…	Procurando apps neste PC…
+No AI apps found on this PC.	Nenhum app de IA encontrado neste PC.
+The AI apps on this PC are all in the AI tab.	Todos os apps de IA deste PC já estão na guia IA.
+Nothing to do	Nada a fazer
+Or copy a website's link or a program's path, then press Paste link.	Ou copie o link de um site ou o caminho de um programa e pressione Colar link.
+Other screen	Outra tela
+Player to follow	Player preferido
+The AI tab is full: hide one to add another.	A guia IA está cheia. Oculte um assistente para adicionar outro.
+The clipboard has no link or program path.	A área de transferência não tem um link nem caminho de programa.
+The one playing	Player ativo
+Website	Site
+Weekday	Dia da semana
+When several apps have music, the island shows this one	Quando vários apps tocam música, a ilha mostra o player escolhido
+Which assistants the AI tab shows	Quais assistentes a guia IA mostra
+Pop up when Windows' banners are off	Mostrar avisos mesmo sem banners do Windows
+Turn off an app's banners in Windows to see it only here	Desative os banners do app no Windows para ver os avisos só na ilha
+Support PixelPerch	Apoiar o PixelPerch
+Start on the dock	Iniciar no dock
+Off: it opens a new window, as on Windows' taskbar	Desligado: ele abre uma nova janela, como na barra de tarefas do Windows
+Off: the Windows key still opens Start	Desligado: a tecla Windows continua abrindo o Iniciar
+Todo	Tarefas
+{} done	{} concluídas
+Clock while music plays	Relógio enquanto toca música
+On the closed island, between the cover and the bars	Na ilha fechada, entre a capa e as barras
+Disconnected	Desconectado
+When a network connects or disconnects	Quando uma rede se conecta ou se desconecta
+Bluetooth devices disconnecting	Dispositivos Bluetooth desconectando
+Frequent	Frequentes
+Pinned	Fixados
+Tray icons	Ícones da bandeja
+Icons by the clock	Ícones ao lado do relógio
+Ticked ones stay on the dock, the others go under ^	Os marcados ficam no dock, os outros vão para ^
+No app has an icon there now.	Nenhum app tem um ícone ali agora.
+Turn on PixelPerch's taskbar to choose them here.	Ative a barra de tarefas do PixelPerch para escolhê-los aqui.
+Hidden	Oculta
+Centred	Centralizado
+From the top	No topo
+Icons on a side dock	Ícones em um dock lateral
+Start at the top and add below, or centred along the side	Começar no topo e adicionar embaixo, ou centralizar ao longo da lateral
+Player doesn't report progress	O player não informa o progresso
+Lyrics on closed island	Letras na ilha fechada
+Show the current line on the closed island while playing	Mostrar a linha atual na ilha fechada durante a reprodução
+Always show clock in fullscreen	Sempre mostrar o relógio em tela cheia
+Keeps the clock pill visible even when a fullscreen app is open	Mantém a pílula do relógio visível mesmo em tela cheia
+IME mode	Modo IME
+Whether a Chinese, Japanese or Korean keyboard types its own letters or English	Se um teclado chinês, japonês ou coreano digita seus próprios caracteres ou inglês
+Which one?	Qual deles?
+Backup	Backup
+Settings, notes, tasks and reminders in one file	Configurações, notas, tarefas e lembretes em um só arquivo
+Export	Exportar
+Restore	Restaurar
+Restore and restart	Restaurar e reiniciar
+Saved. Anyone who has the file can read the notes in it.	Salvo. Quem tiver o arquivo pode ler as notas que estão nele.
+This replaces your settings, notes, tasks and reminders.	Isto substitui suas configurações, notas, tarefas e lembretes.
+The backup couldn't be saved.	Não foi possível salvar o backup.
+This is no PixelPerch backup, or it is damaged.	Este não é um backup do PixelPerch, ou está danificado.
+The backup couldn't be restored. Nothing was changed.	Não foi possível restaurar o backup. Nada foi alterado.
+What's new	Novidades
+Everything that changed in each version	Tudo o que mudou em cada versão
+Back	Voltar
+Light under the pointer	Luz sob o ponteiro
+The light square behind the icon you point at	O quadrado claro atrás do ícone apontado
+Do not disturb	Não perturbe
+Month	Mês
+Year	Ano
+{}% less	{}% a menos
+{}% more	{}% a mais
+Same as before	Igual a antes
+Keep screen time	Guardar o tempo de tela
+Older days go at the next start or the next day	Depois disso, é apagado ao reiniciar ou no outro dia
+2 weeks	2 semanas
+3 months	3 meses
+1 year	1 ano
+2 years	2 anos
+Compact status icons	Ícones de estado compactos
+Less space between the status icons, without smaller icons	Menos espaço entre os ícones de estado, sem reduzir seu tamanho
+Pin lyrics	Fixar letra
+Pin lyrics over maximised windows	Fixar a letra sobre janelas maximizadas
+Keep closed-island lyrics visible instead of shrinking to a thin line	A ilha fechada continua mostrando a letra em vez de se reduzir a uma linha fina
+Stay visible on notifications	Manter visível com notificações
+With Auto-hide on: keep the dock out while an app has an unread notification or flashes	Com Ocultar automaticamente ativado: mantém o dock visível enquanto um aplicativo tiver notificações não lidas ou piscar
+Lyrics timing	Sincronização da letra
+Milliseconds to show lyrics earlier; negative shows them later	Milissegundos para mostrar a letra antes; negativo mostra depois

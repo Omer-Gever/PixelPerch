@@ -408,9 +408,6 @@ pub struct MusicCfg {
     /// Shift synced lyrics by this many milliseconds: positive shows them
     /// earlier, for lyrics whose timestamps run late.
     pub lyrics_offset_ms: i32,
-    /// Per-track timing shifts in milliseconds, by "title|artist"; these
-    /// replace `lyrics_offset_ms` for that track.
-    pub lyrics_offsets: std::collections::HashMap<String, i32>,
     /// The island takes on the music's colour while it plays.
     pub tint: bool,
     /// The player the island follows when several have music: its

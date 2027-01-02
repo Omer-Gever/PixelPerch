@@ -254,8 +254,6 @@ pub struct Live {
     pub has_lyrics: bool,
     /// Delay until the next lyric timestamp (ms), for a one-shot redraw.
     pub next_lyric_ms: Option<u32>,
-    /// How far through the lyric line the song is, 0..=1, for the sweep.
-    pub lyric_progress: f32,
 }
 
 #[cfg(test)]

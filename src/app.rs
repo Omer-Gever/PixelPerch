@@ -433,34 +433,15 @@ fn closed_lyric_delay(size: SizeClass, paused: bool, presence: Presence, live: O
 
 /// The lines of the song, each cut short with "…".
 fn draw_live_lines(p: &mut Painter, lines: &LiveTextLayout, theme: &crate::config::Theme) {
-    for line in lines.secondary.iter() {
+    for line in std::iter::once(&lines.primary).chain(&lines.secondary) {
         p.text(line.text, line.rect, &line.font.style(theme));
     }
-}
-
-/// A long lyric line sliding left as it is sung, so the end shows too.
-fn draw_live_slide(p: &mut Painter, full: RectF, l: &crate::panels::Live, theme: &crate::config::Theme) {
-    let Some(lyric) = live_lyric(l) else {
-        let area = live_content_area(full, false);
-        let line = live_text_layout(area, l, None).primary;
-        p.text(line.text, line.rect, &line.font.style(theme));
-        return;
-    };
-    let area = live_content_area(full, true);
-    let line = live_text_layout(area, l, None).primary;
-    let dim = line.font.style(theme);
-    // A long line slides left as it is sung, so the end shows too.
-    let total_w = p.text_width(lyric, &dim);
-    let slide = if total_w > line.rect.w { (total_w - line.rect.w + 16.0) * l.lyric_progress.clamp(0.0, 1.0) } else { 0.0 };
-    let rect = RectF { x: line.rect.x - slide, w: total_w.max(line.rect.w), ..line.rect };
-    p.text(lyric, rect, &dim);
 }
 
 /// The song on the closed island `full`.
 fn draw_live_title(p: &mut Painter, full: RectF, l: &crate::panels::Live, theme: &crate::config::Theme) {
     let area = live_content_area(full, live_lyric(l).is_some());
     draw_live_lines(p, &live_text_layout(area, l, None), theme);
-    draw_live_slide(p, full, l, theme);
 }
 
 /// The song with the time at its end, which takes the room it needs.
@@ -470,7 +451,6 @@ fn draw_live_title_and_clock(p: &mut Painter, full: RectF, l: &crate::panels::Li
     let w = p.text_width(&time, &live_clock_font(has_lyric).style(theme)).ceil() + 1.0;
     let lines = live_text_layout(live_content_area(full, has_lyric), l, Some(w));
     draw_live_lines(p, &lines, theme);
-    draw_live_slide(p, full, l, theme);
     if let Some((rect, font)) = lines.clock {
         p.text(&time, rect, &font.style(theme));
     }
@@ -3551,7 +3531,6 @@ mod tests {
             has_lyrics: true,
             lyric: Some("and a line of its lyrics that is longer than the island".into()),
             next_lyric_ms: None,
-            lyric_progress: 0.0,
         };
         let cfg = crate::config::IslandCfg::default();
         let theme = Config::default().active_theme().clone();
@@ -3573,7 +3552,6 @@ mod tests {
             has_lyrics: lyric.is_some(),
             lyric: lyric.map(String::from),
             next_lyric_ms: None,
-            lyric_progress: 0.0,
         }
     }
 
@@ -3658,7 +3636,6 @@ mod tests {
             has_lyrics: true,
             lyric: Some("Line".into()),
             next_lyric_ms: Some(1_800),
-            lyric_progress: 0.0,
         };
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::Slim, Some(&live)), Some(1_800));
         assert_eq!(closed_lyric_delay(SizeClass::Music, false, Presence::FullscreenClock, Some(&live)), None);

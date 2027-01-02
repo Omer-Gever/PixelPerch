@@ -10,11 +10,8 @@ use crate::events::{AppEvent, EventSender};
 use crate::log;
 use crate::net::{Net, url_encode};
 
-/// A search hit this close to the track length is a match; beyond it the
-/// closest hit still counts up to the wider limit (a different mix of the
-/// same song can run half a minute longer).
+/// A search hit must be this close to the track length to count.
 const DURATION_SLACK_MS: u64 = 3_000;
-const DURATION_LIMIT_MS: u64 = 30_000;
 
 /// Parses "[mm:ss]" / "[mm:ss.xx]" / "[mm:ss.xxx]" stamps (several per line
 /// allowed). Lines without a valid stamp, like "[ar:...]", are ignored.
@@ -192,31 +189,14 @@ pub fn clean_terms(title: &str, artist: &str) -> (String, String) {
     (t, a)
 }
 
-/// The synced lyrics among search hits that fit the track length best: the
-/// first hit within the slack, else the closest one within the limit.
-fn pick_synced(hits: &[serde_json::Value], duration_ms: u64) -> Vec<LyricLine> {
-    let mut best: Option<(f64, Vec<LyricLine>)> = None;
-    for hit in hits {
-        let Some(lines) = synced(hit) else { continue };
-        if duration_ms == 0 {
-            return lines;
-        }
-        let d = hit.get("duration").and_then(|d| d.as_f64()).unwrap_or(0.0) * 1000.0;
-        let off = (d - duration_ms as f64).abs();
-        if off <= DURATION_SLACK_MS as f64 {
-            return lines;
-        }
-        if off <= DURATION_LIMIT_MS as f64 && best.as_ref().is_none_or(|(b, _)| off < *b) {
-            best = Some((off, lines));
-        }
-    }
-    best.map(|(_, lines)| lines).unwrap_or_default()
-}
-
 fn search(net: &Net, title: &str, artist: &str, duration_ms: u64) -> windows::core::Result<Vec<LyricLine>> {
     let url = format!("https://lrclib.net/api/search?artist_name={}&track_name={}", url_encode(artist), url_encode(title));
     let Some(serde_json::Value::Array(hits)) = net.json(&url)? else { return Ok(Vec::new()) };
-    Ok(pick_synced(&hits, duration_ms))
+    let close = |h: &&serde_json::Value| {
+        let d = h.get("duration").and_then(|d| d.as_f64()).unwrap_or(0.0) * 1000.0;
+        duration_ms == 0 || (d - duration_ms as f64).abs() <= DURATION_SLACK_MS as f64
+    };
+    Ok(hits.iter().filter(close).find_map(synced).unwrap_or_default())
 }
 
 fn lookup(q: &TrackQuery) -> windows::core::Result<Vec<LyricLine>> {
@@ -360,19 +340,6 @@ mod tests {
         assert_eq!(c("Song feat. Guest", "Artist ft. Guest"), ("Song".into(), "Artist".into()));
         assert_eq!(c("Song (Birthday Mix) [HD]", "Artist"), ("Song".into(), "Artist".into()));
         assert_eq!(c("Song (Reprise)", "Artist"), ("Song (Reprise)".into(), "Artist".into()));
-    }
-
-    #[test]
-    fn the_closest_synced_hit_wins_when_none_is_close() {
-        let hit = |secs: f64, text: &str| {
-            serde_json::json!({"duration": secs, "syncedLyrics": format!("[00:01.00]{text}")})
-        };
-        let hits = [hit(276.0, "album"), hit(305.0, "mix"), hit(436.0, "live")];
-        assert_eq!(pick_synced(&hits, 305_000)[0].text, "mix");
-        assert_eq!(pick_synced(&hits, 300_000)[0].text, "mix");
-        assert_eq!(pick_synced(&hits, 276_000)[0].text, "album");
-        assert!(pick_synced(&hits, 200_000).is_empty());
-        assert_eq!(pick_synced(&hits, 0)[0].text, "album");
     }
 
     #[test]
