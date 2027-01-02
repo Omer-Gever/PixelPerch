@@ -852,5 +852,3 @@ Tabs that Alt+1, Alt+2… open; 0 is off	Số tab mở bằng Alt+1, Alt+2…; 0
 Search key opens	Phím tìm kiếm mở
 The Search tab, or the dock's own Search while the dock is on	Tab Tìm kiếm, hoặc tìm kiếm riêng của dock khi dock đang bật
 Dock	Dock
-Lyrics timing	Thời gian lời bài hát
-Milliseconds to show lyrics earlier; negative shows them later	Mili giây để hiển thị lời sớm hơn; số âm hiển thị muộn hơn

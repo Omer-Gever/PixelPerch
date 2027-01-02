@@ -852,5 +852,3 @@ Tabs that Alt+1, Alt+2… open; 0 is off	Alt+1, Alt+2… से खुलने 
 Search key opens	खोज कुंजी से खुलता है
 The Search tab, or the dock's own Search while the dock is on	खोज टैब, या डॉक चालू होने पर डॉक की अपनी खोज
 Dock	डॉक
-Lyrics timing	गीत समय
-Milliseconds to show lyrics earlier; negative shows them later	गीत पहले दिखाने के लिए मिलीसेकंड; ऋणात्मक बाद में दिखाता है
